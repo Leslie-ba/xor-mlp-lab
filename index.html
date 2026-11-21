@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>九个参数 · XOR 与多层感知机</title>
+<meta name="description" content="交互式观察一个 2→2→1 多层感知机如何通过 Adam 学会 XOR：权重、偏置、预测与决策边界。">
+<style>
+/* ===================== tokens ===================== */
+:root{
+  --bg:#0a0e0c;
+  --bg-deep:#070a09;
+  --surface:#0e1412;
+  --line:rgba(233,229,217,.11);
+  --line-2:rgba(233,229,217,.06);
+  --ink:#e9e5d9;
+  --ink-2:#bcc4bc;
+  --muted:#8b978f;
+  --dim:#6f7c75;
+  --red:#e2643f;
+  --cyan:#5cc8e2;
+  --amber:#e2a24a;
+  --green:#5fd3a8;
+  --sans:"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --serif:Georgia,"Times New Roman","Songti SC",serif;
+  --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:15.5px; line-height:1.78;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+/* 背景：图纸网格 + 两团极淡的光 + 颗粒 */
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(to right, rgba(233,229,217,.042) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233,229,217,.042) 1px, transparent 1px),
+    linear-gradient(to right, rgba(233,229,217,.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233,229,217,.055) 1px, transparent 1px);
+  background-size:28px 28px,28px 28px,168px 168px,168px 168px;
+  mask-image:radial-gradient(ellipse 120% 85% at 50% 0%, #000 12%, transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 120% 85% at 50% 0%, #000 12%, transparent 80%);
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(760px 520px at 8% -6%, rgba(226,100,63,.13), transparent 62%),
+    radial-gradient(680px 520px at 96% 4%, rgba(92,200,226,.075), transparent 60%),
+    radial-gradient(900px 700px at 50% 110%, rgba(95,211,168,.05), transparent 65%);
+}
+.grain{
+  position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.035; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+::selection{background:rgba(226,100,63,.32)}
+
+/* ===================== shell ===================== */
+.shell{position:relative; z-index:2; display:grid; grid-template-columns:250px minmax(0,1fr); max-width:1300px; margin:0 auto}
+
+/* ---------- rail ---------- */
+.rail{position:sticky; top:0; align-self:start; height:100vh; padding:44px 26px 32px 34px; border-right:1px solid var(--line-2); display:flex; flex-direction:column; gap:34px}
+.rail .mark{font-family:var(--serif); font-size:13px; letter-spacing:.2em; color:var(--red)}
+.rail .who{font-size:12.5px; color:var(--muted); line-height:1.7; margin:10px 0 0}
+.rail nav{display:flex; flex-direction:column; gap:2px; margin:0}
+.rail nav a{
+  display:grid; grid-template-columns:26px 1fr; align-items:baseline;
+  padding:7px 0; color:var(--dim); text-decoration:none; font-size:13px;
+  border-top:1px solid transparent; transition:color .2s;
+}
+.rail nav a .n{font-family:var(--serif); font-size:11px; opacity:.8}
+.rail nav a:hover{color:var(--ink-2)}
+.rail nav a.on{color:var(--ink)}
+.rail nav a.on .n{color:var(--red)}
+.rail .foot{margin-top:auto; font-size:11.5px; color:var(--dim); line-height:1.75}
+.rail .foot .dot{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--green); margin-right:6px; vertical-align:middle; box-shadow:0 0 10px rgba(95,211,168,.8)}
+.rail .foot .live{color:var(--muted); font-family:var(--mono); font-size:11px}
+
+/* ---------- document column ---------- */
+.doc{padding:0 54px 120px; min-width:0}
+
+/* ===================== cover ===================== */
+.cover{padding:96px 0 62px; border-bottom:1px solid var(--line-2)}
+.kicker{font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--red); margin:0 0 26px; display:flex; align-items:center; gap:12px}
+.kicker::after{content:""; height:1px; flex:0 0 56px; background:linear-gradient(90deg,var(--red),transparent)}
+h1{margin:0 0 26px; font-size:clamp(38px,5.4vw,60px); line-height:1.08; letter-spacing:-.038em; font-weight:700}
+h1 .accent{color:var(--red)}
+h1 .thin{color:var(--muted); font-weight:500}
+.lead{margin:0; max-width:36em; font-size:16.5px; line-height:1.85; color:var(--ink-2)}
+.lead em{font-style:normal; color:var(--ink); border-bottom:1px solid rgba(226,100,63,.45)}
+
+.eq{margin:38px 0 0; display:flex; flex-direction:column; gap:0; border-left:2px solid var(--red); padding-left:20px; max-width:420px}
+.eq-row{display:grid; grid-template-columns:52px 1fr; align-items:center; gap:14px; padding:7px 0}
+.eq-tag{font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim)}
+.eq-row code{font-family:var(--mono); font-size:15.5px; color:var(--ink); letter-spacing:.01em}
+.eq-row code .op{color:var(--dim)}
+
+.meta{list-style:none; display:flex; flex-wrap:wrap; gap:0 26px; margin:40px 0 0; padding:0; font-family:var(--mono); font-size:11px; color:var(--dim)}
+.meta li{position:relative}
+.meta li + li::before{content:"/"; position:absolute; left:-15px; color:var(--line)}
+.meta b{color:var(--muted); font-weight:500}
+
+/* ===================== section ===================== */
+.sec{padding:64px 0 8px}
+.sec-head{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,300px); gap:36px; align-items:end; margin:0 0 30px; padding:0 0 16px; border-bottom:1px solid var(--line-2)}
+.sec-head h2{margin:0; font-size:23px; font-weight:650; letter-spacing:-.018em; line-height:1.35}
+.sec-head h2 .sn{font-family:var(--serif); font-size:12px; letter-spacing:.16em; color:var(--red); margin-right:14px; font-weight:400; vertical-align:2px}
+.sec-note{margin:0; font-size:12.5px; line-height:1.7; color:var(--dim); text-align:right}
+
+/* ===================== split 01 ===================== */
+.split{display:grid; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr); gap:34px; align-items:stretch}
+.paper{
+  display:flex; flex-direction:column;
+  border:1px solid var(--line); border-radius:3px; background:
+    linear-gradient(to right, rgba(233,229,217,.035) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(to bottom, rgba(233,229,217,.035) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(180deg, rgba(20,28,24,.85), rgba(12,17,15,.9));
+  padding:16px 16px 10px;
+}
+.paper-bar{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin:0 0 4px}
+.seg{display:flex; border:1px solid var(--line); border-radius:2px; overflow:hidden}
+.seg button{
+  border:0; background:transparent; color:var(--muted); font-family:var(--sans); font-size:12px;
+  padding:7px 13px; cursor:pointer; transition:background .18s, color .18s; letter-spacing:.01em;
+}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button:hover{color:var(--ink); background:rgba(233,229,217,.04)}
+.seg button.on{background:rgba(226,100,63,.16); color:#ffd9cc}
+.seg button:focus-visible{outline:2px solid var(--red); outline-offset:-2px}
+.src-note{font-family:var(--mono); font-size:10.5px; color:var(--dim); letter-spacing:.04em}
+
+#net{display:block; width:100%; height:100%; flex:1 1 auto; min-height:220px; overflow:visible}
+.col-cap{font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; fill:var(--dim)}
+.nlabel{font-family:var(--sans); font-size:11.5px; fill:var(--ink-2)}
+.nval{font-family:var(--mono); font-size:13px; font-weight:600; fill:var(--ink)}
+.wlabel{font-family:var(--mono); font-size:9.5px; letter-spacing:-.02em}
+.btag{font-family:var(--mono); font-size:9.5px; fill:var(--dim)}
+
+.legend-row{display:flex; gap:18px; flex-wrap:wrap; margin:2px 0 6px; padding:0 2px; font-family:var(--mono); font-size:10px; color:var(--dim)}
+.legend-row i{display:inline-block; width:16px; height:2px; vertical-align:middle; margin-right:6px; border-radius:2px}
+
+/* ---------- calc panel ---------- */
+.calc{padding-top:2px}
+.chips{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 22px}
+.chip{
+  border:1px solid var(--line); background:rgba(233,229,217,.015); border-radius:2px; padding:9px 11px;
+  text-align:left; cursor:pointer; color:var(--muted); transition:border-color .18s, background .18s, color .18s;
+  font-family:inherit; font-size:12.5px; line-height:1.45;
+}
+.chip:hover{border-color:rgba(233,229,217,.24); color:var(--ink-2)}
+.chip[aria-pressed="true"]{border-color:rgba(226,100,63,.6); background:rgba(226,100,63,.09); color:var(--ink)}
+.chip b{display:block; font-family:var(--mono); font-size:13px; font-weight:600}
+.chip span{display:block; font-family:var(--mono); font-size:10.5px; color:var(--dim); margin-top:2px}
+.chip[aria-pressed="true"] span{color:var(--muted)}
+
+.steps{list-style:none; margin:0; padding:0; counter-reset:s}
+.steps li{padding:12px 0; border-top:1px solid var(--line-2); display:grid; grid-template-columns:30px 1fr; gap:12px; align-items:baseline}
+.steps li:first-child{border-top:0}
+.steps .idx{font-family:var(--serif); font-size:11px; color:var(--red); padding-top:3px}
+.steps .body{min-width:0}
+.steps .t{font-size:12.5px; color:var(--ink-2); letter-spacing:.01em}
+.steps .f{margin:5px 0 0; font-family:var(--mono); font-size:11.5px; color:var(--dim); overflow-wrap:anywhere; line-height:1.8}
+.steps .f b{color:var(--ink); font-weight:500}
+.steps .r{margin:6px 0 0; font-family:var(--mono); font-size:12px; color:var(--cyan)}
+.steps li.hi .r{color:var(--red)}
+
+.prob{margin:18px 0 0; padding:16px 18px; border:1px solid var(--line); border-radius:2px; background:rgba(10,14,12,.55)}
+.prob-num{font-family:var(--serif); font-size:40px; line-height:1; letter-spacing:-.02em; color:var(--ink); font-variant-numeric:tabular-nums}
+.prob-num span{font-size:16px; color:var(--dim); margin-left:4px; letter-spacing:0}
+.prob-bar{height:3px; background:rgba(233,229,217,.09); margin:14px 0 10px; position:relative; overflow:hidden}
+.prob-bar i{position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,var(--cyan),var(--red)); transition:width .35s cubic-bezier(.2,.7,.2,1)}
+.prob-cap{margin:0; font-size:11.5px; color:var(--dim); font-family:var(--mono); line-height:1.7}
+
+/* ===================== transport 02 ===================== */
+.transport{display:grid; grid-template-columns:auto minmax(0,1fr); gap:34px; align-items:center; margin-bottom:26px}
+.epoch-block{display:flex; align-items:baseline; gap:10px}
+.epoch-num{font-family:var(--serif); font-size:66px; line-height:.9; letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--ink)}
+.epoch-of{font-family:var(--mono); font-size:11px; color:var(--dim)}
+.btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px}
+.btn{
+  font-family:var(--sans); font-size:12.5px; color:var(--ink-2); background:transparent; cursor:pointer;
+  border:1px solid var(--line); border-radius:2px; padding:8px 15px; letter-spacing:.01em;
+  transition:border-color .18s, color .18s, background .18s;
+}
+.btn:hover{border-color:rgba(233,229,217,.3); color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--red); outline-offset:2px}
+.btn.solid{background:var(--red); border-color:var(--red); color:#1a0f0b; font-weight:600}
+.btn.solid:hover{background:#ef7350; border-color:#ef7350; color:#1a0f0b}
+.btn.quiet{color:var(--dim); border-color:transparent; padding-left:0}
+.btn.quiet:hover{color:var(--ink-2); border-color:transparent}
+
+input[type="range"]{
+  -webkit-appearance:none; appearance:none; width:100%; height:20px; background:transparent; cursor:pointer; margin:0; display:block;
+}
+input[type="range"]::-webkit-slider-runnable-track{height:2px; background:rgba(233,229,217,.16)}
+input[type="range"]::-moz-range-track{height:2px; background:rgba(233,229,217,.16)}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:12px; height:12px; margin-top:-5px; border-radius:50%;
+  background:var(--red); border:2px solid #0a0e0c; box-shadow:0 0 0 1px rgba(226,100,63,.7);
+}
+input[type="range"]::-moz-range-thumb{width:10px; height:10px; border-radius:50%; background:var(--red); border:2px solid #0a0e0c}
+input[type="range"]:disabled{opacity:.35; cursor:not-allowed}
+.scale{display:flex; justify-content:space-between; font-family:var(--mono); font-size:9.5px; color:var(--dim); margin-top:6px; letter-spacing:.05em}
+
+.chart-wrap{border:1px solid var(--line); border-radius:3px; background:linear-gradient(180deg,rgba(18,25,21,.7),rgba(10,14,12,.75)); padding:16px 16px 0}
+#chart{display:block; width:100%; height:250px}
+.stats{display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--line-2); margin:0 -16px}
+.stats div{padding:12px 16px; border-left:1px solid var(--line-2)}
+.stats div:first-child{border-left:0}
+.stats span{display:block; font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+.stats b{display:block; font-family:var(--mono); font-size:16px; font-weight:500; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:3px}
+
+/* ===================== code 03 ===================== */
+.sheets{display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:stretch}
+.sheet{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:3px; background:#0c110f; overflow:hidden; min-width:0}
+.sheet .ch{padding:15px 16px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-start; gap:14px; background:rgba(233,229,217,.018)}
+.sheet h3{margin:0 0 3px; font-size:14.5px; font-weight:600; letter-spacing:-.01em}
+.sheet .ch p{margin:0; font-size:11.5px; color:var(--dim); line-height:1.6}
+.tag{flex:0 0 auto; font-family:var(--mono); font-size:9.5px; letter-spacing:.06em; color:var(--muted); border:1px solid var(--line); border-radius:2px; padding:3px 7px; white-space:nowrap}
+.code{padding:12px 0 14px; font-family:var(--mono); font-size:12px; line-height:1.95; overflow-x:auto}
+.cl{display:grid; grid-template-columns:30px minmax(0,1fr); padding:0 14px 0 0; white-space:pre; min-width:max-content}
+.cl .ln{color:#37433e; text-align:right; padding-right:12px; font-size:10.5px; user-select:none}
+.cl.mark{background:rgba(226,100,63,.075); box-shadow:inset 2px 0 0 var(--red)}
+.cl .kw{color:var(--amber)}
+.cl .fn{color:var(--cyan)}
+.cl .cm{color:#4e5b55; font-style:italic}
+.cl .st{color:var(--green)}
+.cl .n{color:#d8b9e8}
+.sheet .note{margin:0; padding:12px 16px 14px; border-top:1px solid var(--line-2); font-size:11.5px; line-height:1.7; color:var(--dim); background:rgba(233,229,217,.012)}
+.sheet .note b{color:var(--ink-2); font-weight:600}
+
+.compare-table{margin:26px 0 0; width:100%; border-collapse:collapse; font-size:13px}
+.compare-table caption{caption-side:top; text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); padding:0 0 10px}
+.compare-table th{font-weight:500; font-size:11.5px; color:var(--dim); text-align:left; padding:9px 12px; border-bottom:1px solid var(--line)}
+.compare-table td{padding:9px 12px; border-bottom:1px solid var(--line-2); color:var(--ink-2)}
+.compare-table td.k{font-family:var(--mono); color:var(--muted)}
+.compare-table td b{color:var(--ink); font-weight:500}
+.compare-table tfoot td{padding:11px 12px 0; border-bottom:0; color:var(--dim); font-size:11.5px; border-top:1px solid var(--line)}
+
+/* ===================== table 04 ===================== */
+.res{border:1px solid var(--line); border-radius:3px; overflow:hidden; background:rgba(12,17,15,.55)}
+.res table{width:100%; border-collapse:collapse; font-size:13px}
+.res thead th{
+  font-family:var(--mono); font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--dim);
+  font-weight:400; text-align:right; padding:13px 16px; border-bottom:1px solid var(--line); background:rgba(233,229,217,.025);
+}
+.res thead th:first-child{text-align:left}
+.res tbody td{padding:8px 16px; text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--ink-2); border-bottom:1px solid var(--line-2)}
+.res tbody td:first-child{text-align:left; color:var(--dim); font-size:11.5px; letter-spacing:.04em}
+.res tbody tr:last-child td{border-bottom:0}
+.res tbody tr:hover td{background:rgba(233,229,217,.022)}
+.res .delta{color:var(--muted)}
+.res .delta.max{color:var(--red)}
+.res tfoot td{padding:12px 16px; border-top:1px solid var(--line); font-size:12px; color:var(--dim)}
+.res tfoot td b{color:var(--ink); font-weight:500}
+
+/* ===================== footer ===================== */
+footer{margin:80px 0 0; padding:26px 0 0; border-top:1px solid var(--line-2); display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; font-size:11.5px; color:var(--dim); font-family:var(--mono)}
+footer a{color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line)}
+
+/* ===================== responsive ===================== */
+@media (max-width:1120px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:static; height:auto; border-right:0; border-bottom:1px solid var(--line-2); padding:24px 28px 18px; flex-direction:row; flex-wrap:wrap; align-items:center; gap:16px 28px}
+  .rail nav{flex-direction:row; flex-wrap:wrap; gap:0 18px; margin-left:auto}
+  .rail nav a{grid-template-columns:auto auto; gap:6px; padding:4px 0}
+  .rail .foot{display:none}
+  .doc{padding:0 28px 90px}
+  .split{grid-template-columns:1fr; gap:28px}
+  .sec-head{grid-template-columns:1fr; gap:10px; align-items:start}
+  .sec-note{text-align:left}
+}
+@media (max-width:760px){
+  body{font-size:15px}
+  .doc{padding:0 18px 70px}
+  .cover{padding:56px 0 40px}
+  .sheets{grid-template-columns:1fr}
+  .transport{grid-template-columns:1fr; gap:18px}
+  .epoch-num{font-size:52px}
+  .res thead th,.res tbody td,.res tfoot td{padding:8px 10px; font-size:12px}
+  .res thead th:nth-child(4),.res tbody td:nth-child(4){display:none}
+  .stats{grid-template-columns:1fr; margin:0 -16px}
+  .stats div{border-left:0; border-top:1px solid var(--line-2); display:flex; justify-content:space-between; align-items:baseline; padding:10px 16px}
+  .stats div:first-child{border-top:0}
+  .stats b{margin-top:0}
+  .compare-table{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition-duration:.001ms !important; animation-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="shell">
+
+  <!-- ================= rail ================= -->
+  <aside class="rail">
+    <div>
+      <div class="mark">✳ 09</div>
+      <p class="who">一个两层网络，<br>九个参数，四个样本。</p>
+    </div>
+    <nav aria-label="目录">
+      <a href="#s1" class="on"><span class="n">01</span><span>一次预测</span></a>
+      <a href="#s2"><span class="n">02</span><span>三百轮</span></a>
+      <a href="#s3"><span class="n">03</span><span>两种写法</span></a>
+      <a href="#s4"><span class="n">04</span><span>两次运行</span></a>
+    </nav>
+    <div class="foot">
+      <div><span class="dot"></span>浏览器本地计算，无需后端</div>
+      <div class="live" id="railLive">第 300 轮 · loss 0.015</div>
+    </div>
+  </aside>
+
+  <!-- ================= document ================= -->
+  <main class="doc">
+
+    <header class="cover">
+      <p class="kicker">XOR · 多层感知机 · 从参数看起</p>
+      <h1>九个参数，<br><span class="accent">学会一个 XOR</span><span class="thin">。</span></h1>
+      <p class="lead">
+        同一个 2→2→1 的多层感知机，在 TensorFlow 和 PyTorch 里各训练一次，得到几乎相同的解。
+        这页把它拆开：点一个样本，看九个数怎么算出一次预测；拖一条时间轴，看它们怎么在三百轮里挪到该在的位置。
+      </p>
+
+      <div class="eq" aria-label="前向传播公式">
+        <div class="eq-row"><span class="eq-tag">前向</span><code>h <span class="op">=</span> σ(xW <span class="op">+</span> b)</code></div>
+        <div class="eq-row"><span class="eq-tag">输出</span><code>ŷ <span class="op">=</span> σ(hv <span class="op">+</span> c)</code></div>
+      </div>
+
+      <ul class="meta">
+        <li>全批量 BCE <b>with logits</b></li>
+        <li>优化器 <b>Adam</b></li>
+        <li>轮次 <b>300</b></li>
+        <li>参数量 <b>9</b></li>
+      </ul>
+    </header>
+
+    <!-- ============ 01 ============ -->
+    <section class="sec" id="s1">
+      <div class="sec-head">
+        <h2><span class="sn">01</span>一次预测，是九个参数的一次合成</h2>
+        <p class="sec-note">线越粗，权重绝对值越大；青色为正，赭色为负。<br>选一个样本，右边会把它拆成四步。</p>
+      </div>
+
+      <div class="split">
+        <div class="paper">
+          <div class="paper-bar">
+            <div class="seg" role="tablist" aria-label="参数来源">
+              <button role="tab" data-view="live" class="on" aria-selected="true">页内训练</button>
+              <button role="tab" data-view="tf" aria-selected="false">TensorFlow</button>
+              <button role="tab" data-view="pt" aria-selected="false">PyTorch</button>
+            </div>
+            <span class="src-note" id="srcNote">第 300 轮 · 初始化 A</span>
+          </div>
+          <svg id="net" viewBox="0 0 640 380" role="img" aria-label="两输入、两隐藏单元、一输出的网络结构图，边的粗细和颜色表示权重"></svg>
+          <div class="legend-row">
+            <span><i style="background:var(--cyan)"></i>正权重</span>
+            <span><i style="background:var(--amber)"></i>负权重</span>
+            <span><i style="background:linear-gradient(90deg,var(--amber),var(--cyan));opacity:.5"></i>粗细 ∝ |w|</span>
+          </div>
+
+          <div class="prob">
+            <div class="prob-num" id="probNum">—</div>
+            <div class="prob-bar"><i id="probBar"></i></div>
+            <p class="prob-cap" id="probCap"></p>
+          </div>
+        </div>
+
+        <aside class="calc" aria-label="逐步计算">
+          <div class="chips" id="chips" role="group" aria-label="选择样本"></div>
+          <ol class="steps" id="steps"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 02 ============ -->
+    <section class="sec" id="s2">
+      <div class="sec-head">
+        <h2><span class="sn">02</span>三百轮里，参数一直在动</h2>
+        <p class="sec-note">页内用 JavaScript 复现全批量二元交叉熵与 Adam，末位小数会与框架略有出入。<br>纵轴是损失，圆点是当前轮次。</p>
+      </div>
+
+      <div class="transport">
+        <div class="epoch-block">
+          <span class="epoch-num" id="epochNum">300</span>
+          <span class="epoch-of">/ 300 轮</span>
+        </div>
+        <div>
+          <div class="btnrow">
+            <button class="btn solid" id="play">从头播放</button>
+            <button class="btn" id="reset">回到第 0 轮</button>
+            <button class="btn quiet" id="shuffle">换一组初始化 ↻</button>
+          </div>
+          <input id="range" type="range" min="0" max="300" value="300" step="1" aria-label="训练轮次">
+          <div class="scale"><span>0</span><span>100</span><span>200</span><span>300</span></div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="chart" role="img" aria-label="损失随训练轮次下降的曲线"></canvas>
+        <div class="stats">
+          <div><span>Loss</span><b id="loss">—</b></div>
+          <div><span>Accuracy</span><b id="acc">—</b></div>
+          <div><span>最大 |权重|</span><b id="wmax">—</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 03 ============ -->
+    <section class="sec" id="s3">
+      <div class="sec-head">
+        <h2><span class="sn">03</span>同一件事，两种写法</h2>
+        <p class="sec-note">能力没有硬边界：TensorFlow 也能手写循环，PyTorch 也能再封装。<br>这里只看最常见的两种日常写法。</p>
+      </div>
+
+      <div class="sheets">
+        <article class="sheet">
+          <div class="ch">
+            <div>
+              <h3>PyTorch · 显式训练循环</h3>
+              <p>每一步都摆在眼前，适合理解与调试</p>
+            </div>
+            <span class="tag">看得见每一步</span>
+          </div>
+          <div class="code">
+<div class="cl"><span class="ln">1</span><span><span class="cm"># 清除上一轮残留的梯度</span></span></div>
+<div class="cl mark"><span class="ln">2</span><span>optimizer.<span class="fn">zero_grad</span>()</span></div>
+<div class="cl"><span class="ln">3</span><span></span></div>
+<div class="cl mark"><span class="ln">4</span><span>hidden = torch.<span class="fn">sigmoid</span>(x @ W + b)</span></div>
+<div class="cl"><span class="ln">5</span><span>logits = hidden @ v + c</span></div>
+<div class="cl"><span class="ln">6</span><span></span></div>
+<div class="cl mark"><span class="ln">7</span><span>loss = F.<span class="fn">binary_cross_entropy_with_logits</span>(</span></div>
+<div class="cl"><span class="ln">8</span><span>    logits, target)</span></div>
+<div class="cl"><span class="ln">9</span><span></span></div>
+<div class="cl mark"><span class="ln">10</span><span>loss.<span class="fn">backward</span>()  <span class="cm"># 梯度写进 .grad</span></span></div>
+<div class="cl mark"><span class="ln">11</span><span>optimizer.<span class="fn">step</span>()  <span class="cm"># 更新参数</span></span></div>
+          </div>
+          <p class="note"><b>好处是能停在任何一步：</b>查看张量形状、<code>loss</code>、每个参数的 <code>.grad</code>，或者把其中某个计算环节换掉。</p>
+        </article>
+
+        <article class="sheet">
+          <div class="ch">
+            <div>
+              <h3>TensorFlow / Keras · 标准流程</h3>
+              <p>把常规训练交给框架，尽快拿到模型</p>
+            </div>
+            <span class="tag">搭得快</span>
+          </div>
+          <div class="code">
+<div class="cl mark"><span class="ln">1</span><span>model = keras.<span class="fn">Sequential</span>([</span></div>
+<div class="cl"><span class="ln">2</span><span>  layers.<span class="fn">Dense</span>(<span class="n">2</span>, activation=<span class="st">"sigmoid"</span>),</span></div>
+<div class="cl"><span class="ln">3</span><span>  layers.<span class="fn">Dense</span>(<span class="n">1</span>)  <span class="cm"># 输出 logits</span></span></div>
+<div class="cl"><span class="ln">4</span><span>])</span></div>
+<div class="cl"><span class="ln">5</span><span></span></div>
+<div class="cl mark"><span class="ln">6</span><span>model.<span class="fn">compile</span>(optimizer=<span class="st">"adam"</span>, loss=...)</span></div>
+<div class="cl"><span class="ln">7</span><span></span></div>
+<div class="cl mark"><span class="ln">8</span><span>model.<span class="fn">fit</span>(x, target, epochs=<span class="n">300</span>)</span></div>
+          </div>
+          <p class="note"><b>框架替你做的事：</b>前向、求梯度、更新参数、切批次、记录日志，全部由 <code>fit</code> 统一组织。</p>
+        </article>
+      </div>
+
+      <table class="compare-table">
+        <caption>两种风格的分工</caption>
+        <thead>
+          <tr><th>写法</th><th>你亲手写的</th><th>框架代劳的</th><th>什么时候用</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="k">PyTorch</td><td>前向、损失、反向、更新</td><td>自动求导、优化器实现</td><td>要观察、要改结构、要调试</td></tr>
+          <tr><td class="k">Keras</td><td>模型结构与超参数</td><td>全部训练循环</td><td>标准结构、快速验证</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td colspan="4">PyTorch 更显式，便于逐步观察；Keras 更封装，更快搭出标准模型。</td></tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <!-- ============ 04 ============ -->
+    <section class="sec" id="s4">
+      <div class="sec-head">
+        <h2><span class="sn">04</span>两次运行，最后留下的数字</h2>
+        <p class="sec-note">逐位并不相同，但结构、符号和大小高度一致。<br>两边都把 XOR 分成 [0, 1, 1, 0]。</p>
+      </div>
+
+      <div class="res">
+        <table>
+          <caption class="sr-only" style="position:absolute;left:-9999px">两次运行得到的参数对照</caption>
+          <thead>
+            <tr><th>参数</th><th>TensorFlow</th><th>PyTorch</th><th>差值</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>W₁₁</td><td>6.137023</td><td>6.13708247</td><td class="delta max">+0.000059</td></tr>
+            <tr><td>W₁₂</td><td>−6.013991</td><td>−6.01402992</td><td class="delta">−0.000039</td></tr>
+            <tr><td>W₂₁</td><td>−6.013991</td><td>−6.01402992</td><td class="delta">−0.000039</td></tr>
+            <tr><td>W₂₂</td><td>6.137023</td><td>6.13708247</td><td class="delta">+0.000059</td></tr>
+            <tr><td>b₁</td><td>−3.4726882</td><td>−3.47272203</td><td class="delta">−0.000034</td></tr>
+            <tr><td>b₂</td><td>−3.4726887</td><td>−3.47272203</td><td class="delta">−0.000033</td></tr>
+            <tr><td>v₁</td><td>8.191713</td><td>8.19176277</td><td class="delta">+0.000050</td></tr>
+            <tr><td>v₂</td><td>8.191713</td><td>8.19176277</td><td class="delta">+0.000050</td></tr>
+            <tr><td>c</td><td>−4.014097</td><td>−4.01412444</td><td class="delta">−0.000027</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="4">最终预测 <b>[0, 1, 1, 0]</b>　·　最大参数差 <b>0.000059</b>，不改变任何一条分类结果</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ footer ============ -->
+    <footer>
+      <span>XOR · 参数学习实验室</span>
+      <span>单文件静态页 · 可直接部署到 GitHub Pages</span>
+    </footer>
+
+  </main>
+</div>
+
+<script id="core">
+/* ---------------------------------------------------------
+   数学内核。不碰 DOM，可在 Node 里单独测试。
+   参数顺序：W00 W01 W10 W11 b0 b1 v0 v1 c
+   --------------------------------------------------------- */
+(function (root) {
+  'use strict';
+
+  var X = [[0, 0], [0, 1], [1, 0], [1, 1]];
+  var Y = [0, 1, 1, 0];
+
+  function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* 初始化：W、v 在 ±0.8 均匀分布，偏置近似取零 */
+  function initParams(seed) {
+    var rnd = mulberry32(seed >>> 0);
+    function u(s) { return (rnd() * 2 - 1) * s; }
+    return {
+      W: [[u(0.8), u(0.8)], [u(0.8), u(0.8)]],
+      b: [u(0.1), u(0.1)],
+      v: [u(0.8), u(0.8)],
+      c: u(0.1)
+    };
+  }
+
+  function forward(p, x) {
+    var z0 = x[0] * p.W[0][0] + x[1] * p.W[1][0] + p.b[0];
+    var z1 = x[0] * p.W[0][1] + x[1] * p.W[1][1] + p.b[1];
+    var h0 = sigmoid(z0), h1 = sigmoid(z1);
+    var logit = h0 * p.v[0] + h1 * p.v[1] + p.c;
+    return { z: [z0, z1], h: [h0, h1], logit: logit, p: sigmoid(logit) };
+  }
+
+  /* 数值稳定的 BCE-with-logits */
+  function bceLogit(l, y) {
+    return Math.max(l, 0) - l * y + Math.log1p(Math.exp(-Math.abs(l)));
+  }
+
+  function evaluate(p) {
+    var loss = 0, correct = 0, outs = [];
+    for (var k = 0; k < 4; k++) {
+      var o = forward(p, X[k]);
+      loss += bceLogit(o.logit, Y[k]);
+      if ((o.p > 0.5 ? 1 : 0) === Y[k]) correct++;
+      outs.push(o);
+    }
+    return { loss: loss / 4, acc: correct / 4, outs: outs };
+  }
+
+  function flat(p) {
+    return [p.W[0][0], p.W[0][1], p.W[1][0], p.W[1][1], p.b[0], p.b[1], p.v[0], p.v[1], p.c];
+  }
+  function unflat(a) {
+    return { W: [[a[0], a[1]], [a[2], a[3]]], b: [a[4], a[5]], v: [a[6], a[7]], c: a[8] };
+  }
+
+  function gradVector(p) {
+    var gW = [[0, 0], [0, 0]], gb = [0, 0], gv = [0, 0], gc = 0;
+    for (var k = 0; k < 4; k++) {
+      var x = X[k], y = Y[k], o = forward(p, x);
+      var dl = (o.p - y) / 4;
+      gv[0] += o.h[0] * dl;
+      gv[1] += o.h[1] * dl;
+      gc += dl;
+      var dh0 = dl * p.v[0], dh1 = dl * p.v[1];
+      var dz0 = dh0 * o.h[0] * (1 - o.h[0]);
+      var dz1 = dh1 * o.h[1] * (1 - o.h[1]);
+      gW[0][0] += x[0] * dz0; gW[1][0] += x[1] * dz0;
+      gW[0][1] += x[0] * dz1; gW[1][1] += x[1] * dz1;
+      gb[0] += dz0; gb[1] += dz1;
+    }
+    return { W: gW, b: gb, v: gv, c: gc };
+  }
+
+  /* 与 flat() 同序的梯度向量，供 Adam 使用 */
+  function gradFlat(p) {
+    var g = gradVector(p);
+    return [g.W[0][0], g.W[0][1], g.W[1][0], g.W[1][1], g.b[0], g.b[1], g.v[0], g.v[1], g.c];
+  }
+
+  var B1 = 0.9, B2 = 0.999, EPS = 1e-8;
+
+  function adamDelta(g, m, s, t, lr) {
+    var d = new Array(9), c1 = 1 - Math.pow(B1, t), c2 = 1 - Math.pow(B2, t);
+    for (var i = 0; i < 9; i++) {
+      m[i] = B1 * m[i] + (1 - B1) * g[i];
+      s[i] = B2 * s[i] + (1 - B2) * g[i] * g[i];
+      d[i] = lr * (m[i] / c1) / (Math.sqrt(s[i] / c2) + EPS);
+    }
+    return d;
+  }
+
+  function snapshot(p, epoch) {
+    var ev = evaluate(p);
+    return {
+      epoch: epoch,
+      loss: ev.loss,
+      acc: ev.acc,
+      W: [[p.W[0][0], p.W[0][1]], [p.W[1][0], p.W[1][1]]],
+      b: [p.b[0], p.b[1]],
+      v: [p.v[0], p.v[1]],
+      c: p.c,
+      outs: ev.outs.map(function (o) {
+        return { z: [o.z[0], o.z[1]], h: [o.h[0], o.h[1]], logit: o.logit, p: o.p };
+      })
+    };
+  }
+
+  /* 训练并逐轮快照（含第 0 轮），便于精确拖动时间轴 */
+  function train(opts) {
+    opts = opts || {};
+    var seed = opts.seed == null ? 547 : opts.seed;
+    var lr = opts.lr == null ? 0.05 : opts.lr;
+    var epochs = opts.epochs == null ? 300 : opts.epochs;
+
+    var p = initParams(seed);
+    var m = new Array(9).fill(0), s = new Array(9).fill(0);
+    var frames = [snapshot(p, 0)];
+
+    for (var e = 1; e <= epochs; e++) {
+      var d = adamDelta(gradFlat(p), m, s, e, lr);
+      var a = flat(p);
+      for (var i = 0; i < 9; i++) a[i] -= d[i];
+      p = unflat(a);
+      frames.push(snapshot(p, e));
+    }
+    return { frames: frames, seed: seed, lr: lr, epochs: epochs };
+  }
+
+  root.MLPCore = {
+    X: X, Y: Y, sigmoid: sigmoid, initParams: initParams,
+    forward: forward, evaluate: evaluate, bceLogit: bceLogit,
+    gradVector: gradVector, gradFlat: gradFlat, flat: flat, unflat: unflat, train: train
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var C = window.MLPCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var NEG = '\u2212';
+
+  /* ---------- 小工具 ---------- */
+  function f(v, d) { return Number(v).toFixed(d == null ? 3 : d).replace('-', NEG); }
+  function sgn(v, d) { return (v < 0 ? NEG : '+') + Math.abs(Number(v)).toFixed(d == null ? 2 : d); }
+  function par(v, d) {
+    var n = Number(v), p = d == null ? 2 : d;
+    return n < 0 ? '(' + NEG + Math.abs(n).toFixed(p) + ')' : n.toFixed(p);
+  }
+
+  /* ---------- 常量 ---------- */
+  var EPOCHS = 300, LR = 0.05;
+  var SEEDS = [547, 1632, 960];
+  var TAGS = ['A', 'B', 'C'];
+
+  /* 页面记录的两次真实运行结果 */
+  var REF = {
+    tf: { name: 'TensorFlow', W: [[6.137023, -6.013991], [-6.013991, 6.137023]], b: [-3.4726882, -3.4726887], v: [8.191713, 8.191713], c: -4.014097 },
+    pt: { name: 'PyTorch', W: [[6.13708247, -6.01402992], [-6.01402992, 6.13708247]], b: [-3.47272203, -3.47272203], v: [8.19176277, 8.19176277], c: -4.01412444 }
+  };
+
+  /* ---------- 状态 ---------- */
+  var state = { seedIdx: 0, idx: EPOCHS, view: 'live', sample: 0, playing: false };
+  var run = C.train({ seed: SEEDS[0], lr: LR, epochs: EPOCHS });
+
+  function frame() { return run.frames[state.idx]; }
+  function params() {
+    if (state.view === 'tf') return REF.tf;
+    if (state.view === 'pt') return REF.pt;
+    return frame();
+  }
+
+  /* =========================================================
+     网络图
+     ========================================================= */
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  var PX = {
+    inp: [[86, 142], [86, 300]],
+    hid: [[318, 142], [318, 300]],
+    out: [562, 221],
+    rIn: 34, rHid: 42, rOut: 40
+  };
+
+  var net = { edges: [], nodes: [] };
+
+  var EDGE_DEFS = [
+    { k: 'w', i: 0, j: 0, x1: 120, y1: 142, x2: 276, y2: 142, lx: 198, ly: 132 },
+    { k: 'w', i: 0, j: 1, x1: 120, y1: 142, x2: 276, y2: 300, lx: 160, ly: 212 },
+    { k: 'w', i: 1, j: 0, x1: 120, y1: 300, x2: 276, y2: 142, lx: 236, ly: 230 },
+    { k: 'w', i: 1, j: 1, x1: 120, y1: 300, x2: 276, y2: 300, lx: 198, ly: 312 },
+    { k: 'v', j: 0, x1: 360, y1: 142, x2: 522, y2: 221, lx: 444, ly: 166 },
+    { k: 'v', j: 1, x1: 360, y1: 300, x2: 522, y2: 221, lx: 444, ly: 282 }
+  ];
+
+  function buildNet() {
+    var svg = $('net');
+    svg.textContent = '';
+
+    [['输入 x', PX.inp[0][0]], ['隐藏层 h', PX.hid[0][0]], ['输出 ŷ', PX.out[0]]].forEach(function (c) {
+      var t = el('text', { x: c[1], y: 34, 'text-anchor': 'middle', class: 'col-cap' });
+      t.textContent = c[0];
+      svg.appendChild(t);
+    });
+
+    var bt = el('text', { x: 318, y: 66, 'text-anchor': 'middle', class: 'btag', id: 'biasTag' });
+    var ct = el('text', { x: 562, y: 66, 'text-anchor': 'middle', class: 'btag', id: 'cTag' });
+    svg.appendChild(bt); svg.appendChild(ct);
+    net.biasTag = bt; net.cTag = ct;
+
+    EDGE_DEFS.forEach(function (d) {
+      var line = el('line', { x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, 'stroke-linecap': 'round' });
+      var label = el('text', { x: d.lx, y: d.ly, 'text-anchor': 'middle', class: 'wlabel' });
+      svg.appendChild(line); svg.appendChild(label);
+      net.edges.push({ def: d, line: line, text: label });
+    });
+
+    var defs = [
+      { p: PX.inp[0], r: PX.rIn, name: 'x₁' },
+      { p: PX.inp[1], r: PX.rIn, name: 'x₂' },
+      { p: PX.hid[0], r: PX.rHid, name: 'h₁' },
+      { p: PX.hid[1], r: PX.rHid, name: 'h₂' },
+      { p: PX.out, r: PX.rOut, name: 'ŷ' }
+    ];
+    defs.forEach(function (d) {
+      var g = el('g', {});
+      var circle = el('circle', { cx: d.p[0], cy: d.p[1], r: d.r });
+      var val = el('text', { x: d.p[0], y: d.p[1] + 1, 'text-anchor': 'middle', class: 'nval' });
+      var nm = el('text', { x: d.p[0], y: d.p[1] + 19, 'text-anchor': 'middle', class: 'nlabel' });
+      nm.textContent = d.name;
+      circle.style.fill = 'rgba(233,229,217,.045)';
+      circle.style.stroke = 'rgba(233,229,217,.24)';
+      circle.setAttribute('stroke-width', '1.2');
+      g.appendChild(circle); g.appendChild(val); g.appendChild(nm);
+      svg.appendChild(g);
+      net.nodes.push({ circle: circle, val: val });
+    });
+  }
+
+  function updateNet(p, sampleIdx) {
+    var o = C.forward(p, C.X[sampleIdx]);
+
+    net.edges.forEach(function (e) {
+      var w = e.def.k === 'w' ? p.W[e.def.i][e.def.j] : p.v[e.def.j];
+      var a = Math.min(1, Math.abs(w) / 9);
+      var col = w >= 0 ? 'var(--cyan)' : 'var(--amber)';
+      e.line.style.stroke = col;
+      e.line.style.strokeWidth = (0.9 + 6.4 * a).toFixed(2);
+      e.line.style.opacity = (0.30 + 0.62 * a).toFixed(2);
+      e.text.textContent = sgn(w, 2);
+      e.text.style.fill = w >= 0 ? 'rgba(92,200,226,.8)' : 'rgba(226,162,74,.8)';
+    });
+
+    net.nodes[0].val.textContent = C.X[sampleIdx][0];
+    net.nodes[1].val.textContent = C.X[sampleIdx][1];
+
+    for (var j = 0; j < 2; j++) {
+      var h = o.h[j];
+      net.nodes[2 + j].val.textContent = f(h, 2);
+      net.nodes[2 + j].circle.style.fill = 'rgba(92,200,226,' + (0.03 + 0.24 * h).toFixed(3) + ')';
+      net.nodes[2 + j].circle.style.stroke = 'rgba(92,200,226,' + (0.22 + 0.5 * h).toFixed(3) + ')';
+    }
+
+    var pr = o.p;
+    net.nodes[4].val.textContent = f(pr, 2);
+    net.nodes[4].circle.style.fill = 'rgba(226,100,63,' + (0.04 + 0.22 * pr).toFixed(3) + ')';
+    net.nodes[4].circle.style.stroke = 'rgba(226,100,63,.65)';
+
+    net.biasTag.textContent = 'b = [' + f(p.b[0], 2) + ', ' + f(p.b[1], 2) + ']';
+    net.cTag.textContent = 'c = ' + f(p.c, 2);
+  }
+
+  /* =========================================================
+     样本与逐步计算
+     ========================================================= */
+  function buildChips() {
+    var html = '';
+    C.X.forEach(function (x, i) {
+      html += '<button class="chip" data-i="' + i + '" aria-pressed="false">' +
+        '<b>[' + x[0] + ', ' + x[1] + '] <span style="opacity:.5">→</span> ' + C.Y[i] + '</b>' +
+        '<span data-p="' + i + '">P(1) = —</span></button>';
+    });
+    $('chips').innerHTML = html;
+    Array.prototype.forEach.call($('chips').querySelectorAll('.chip'), function (b) {
+      b.addEventListener('click', function () {
+        state.sample = Number(b.dataset.i);
+        render();
+      });
+    });
+  }
+
+  function renderChips(p) {
+    Array.prototype.forEach.call($('chips').querySelectorAll('.chip'), function (b) {
+      var i = Number(b.dataset.i);
+      b.setAttribute('aria-pressed', i === state.sample ? 'true' : 'false');
+      var o = C.forward(p, C.X[i]);
+      b.querySelector('[data-p]').textContent = 'P(1) = ' + f(o.p, 3);
+    });
+  }
+
+  function renderSteps(p) {
+    var x = C.X[state.sample], y = C.Y[state.sample];
+    var o = C.forward(p, x);
+    var W = p.W, b = p.b, v = p.v, c = p.c;
+
+    var z0Line = x[0] + '×' + par(W[0][0]) + ' + ' + x[1] + '×' + par(W[1][0]) + ' + ' + par(b[0]);
+    var z1Line = x[0] + '×' + par(W[0][1]) + ' + ' + x[1] + '×' + par(W[1][1]) + ' + ' + par(b[1]);
+    var loLine = par(o.h[0], 3) + '×' + par(v[0]) + ' + ' + par(o.h[1], 3) + '×' + par(v[1]) + ' + ' + par(c);
+    var pred = o.p > 0.5 ? 1 : 0;
+    var ok = pred === y;
+
+    $('steps').innerHTML =
+      '<li><span class="idx">01</span><div class="body"><div class="t">线性组合</div>' +
+        '<p class="f">z = xW + b</p>' +
+        '<p class="f">z₁ = ' + z0Line + ' = <b>' + f(o.z[0], 3) + '</b></p>' +
+        '<p class="f">z₂ = ' + z1Line + ' = <b>' + f(o.z[1], 3) + '</b></p></div></li>' +
+      '<li><span class="idx">02</span><div class="body"><div class="t">激活</div>' +
+        '<p class="f">h = σ(z)</p>' +
+        '<p class="f">h₁ = σ(' + f(o.z[0], 3) + ') = <b>' + f(o.h[0], 3) + '</b>　' +
+        'h₂ = σ(' + f(o.z[1], 3) + ') = <b>' + f(o.h[1], 3) + '</b></p></div></li>' +
+      '<li><span class="idx">03</span><div class="body"><div class="t">输出层</div>' +
+        '<p class="f">logit = hv + c</p>' +
+        '<p class="f">logit = ' + loLine + ' = <b>' + f(o.logit, 3) + '</b></p></div></li>' +
+      '<li class="hi"><span class="idx">04</span><div class="body"><div class="t">概率</div>' +
+        '<p class="f">ŷ = σ(' + f(o.logit, 3) + ') = <b>' + f(o.p, 4) + '</b></p>' +
+        '<p class="r">阈值 0.5 → 预测 ' + pred + '　答案 ' + y + (ok ? '　相符' : '　不符') + '</p></div></li>';
+
+    $('probNum').innerHTML = f(o.p * 100, 1) + '<span>%</span>';
+    $('probBar').style.width = Math.max(0, Math.min(100, o.p * 100)) + '%';
+    $('probCap').textContent = 'P(1 | [' + x[0] + ', ' + x[1] + '])　预测 ' + pred + '　答案 ' + y;
+    $('probCap').style.color = ok ? 'var(--dim)' : 'var(--red)';
+  }
+
+  /* =========================================================
+     指标与曲线
+     ========================================================= */
+  function renderMetrics() {
+    var fr = run.frames[state.idx];
+    $('epochNum').textContent = state.idx;
+    $('loss').textContent = f(fr.loss, 4);
+    $('acc').textContent = Math.round(fr.acc * 100) + '%';
+    var mx = 0;
+    fr.W.forEach(function (row) { row.forEach(function (w) { mx = Math.max(mx, Math.abs(w)); }); });
+    fr.v.forEach(function (w) { mx = Math.max(mx, Math.abs(w)); });
+    $('wmax').textContent = f(mx, 2);
+
+    $('srcNote').textContent = state.view === 'live'
+      ? '第 ' + state.idx + ' 轮 · 初始化 ' + TAGS[state.seedIdx]
+      : REF[state.view].name + ' 记录值 · 第 300 轮';
+
+    $('railLive').textContent = '第 ' + state.idx + ' 轮 · loss ' + f(fr.loss, 3);
+  }
+
+  function drawChart() {
+    var cv = $('chart');
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = cv.clientWidth || 600, h = cv.clientHeight || 250;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var pad = { l: 40, r: 12, t: 12, b: 26 };
+    var pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    var maxY = 0.75;
+    var yOf = function (v) { return pad.t + ph * (1 - Math.min(v, maxY) / maxY); };
+    var xOf = function (i) { return pad.l + pw * (i / EPOCHS); };
+
+    /* 网格 */
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    [0, 0.25, 0.5, 0.75].forEach(function (v) {
+      var y = yOf(v);
+      ctx.strokeStyle = 'rgba(233,229,217,.07)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillStyle = 'rgba(233,229,217,.3)';
+      ctx.fillText(v.toFixed(2), pad.l - 8, y);
+    });
+
+    /* 横轴刻度 */
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    [0, 100, 200, 300].forEach(function (i) {
+      ctx.fillStyle = 'rgba(233,229,217,.28)';
+      ctx.fillText(String(i), xOf(i), h - pad.b + 8);
+    });
+
+    /* log 2 参考线 */
+    var yl = yOf(Math.log(2));
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = 'rgba(226,162,74,.45)';
+    ctx.beginPath(); ctx.moveTo(pad.l, yl); ctx.lineTo(w - pad.r, yl); ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(226,162,74,.7)';
+    ctx.fillText('log 2 = 0.693', pad.l + 4, yl - 11);
+
+    /* 面积 + 曲线 */
+    var frames = run.frames;
+    var grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+    grad.addColorStop(0, 'rgba(226,100,63,.22)');
+    grad.addColorStop(1, 'rgba(226,100,63,0)');
+
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOf(frames[0].loss));
+    for (var i = 1; i <= EPOCHS; i++) ctx.lineTo(xOf(i), yOf(frames[i].loss));
+    ctx.lineTo(xOf(EPOCHS), pad.t + ph);
+    ctx.lineTo(xOf(0), pad.t + ph);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOf(frames[0].loss));
+    for (i = 1; i <= EPOCHS; i++) ctx.lineTo(xOf(i), yOf(frames[i].loss));
+    ctx.strokeStyle = '#e2643f';
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    /* 当前轮次 */
+    var cx = xOf(state.idx), cy = yOf(frames[state.idx].loss);
+    ctx.save();
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = 'rgba(233,229,217,.28)';
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#f1e9dc';
+    ctx.fill();
+  }
+
+  /* =========================================================
+     主渲染
+     ========================================================= */
+  function render() {
+    var p = params();
+    updateNet(p, state.sample);
+    renderChips(p);
+    renderSteps(p);
+    renderMetrics();
+    drawChart();
+  }
+
+  function setIdx(n) {
+    state.idx = Math.max(0, Math.min(EPOCHS, n | 0));
+    $('range').value = state.idx;
+    render();
+  }
+
+  function setView(v) {
+    state.view = v;
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+      b.classList.toggle('on', b.dataset.view === v);
+      b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
+    });
+    render();
+  }
+
+  /* ---------- 播放 ---------- */
+  var raf = null, lastT = 0, carry = 0;
+  var SPEED = 100; /* 轮/秒 */
+
+  function loop(t) {
+    var dt = Math.min(0.12, (t - lastT) / 1000);
+    lastT = t;
+    carry += dt * SPEED;
+    var adv = Math.floor(carry);
+    if (adv > 0) {
+      carry -= adv;
+      setIdx(state.idx + adv);
+      if (state.idx >= EPOCHS) { stop(); return; }
+    }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function play() {
+    if (state.playing) { stop(); return; }
+    state.playing = true;
+    $('play').textContent = '暂停';
+    if (state.view !== 'live') setView('live');
+    if (state.idx >= EPOCHS) setIdx(0);
+    lastT = performance.now();
+    carry = 0;
+    raf = requestAnimationFrame(loop);
+  }
+
+  function stop() {
+    state.playing = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+    $('play').textContent = '从头播放';
+  }
+
+  /* =========================================================
+     事件绑定
+     ========================================================= */
+  $('play').addEventListener('click', play);
+
+  $('reset').addEventListener('click', function () {
+    stop();
+    setView('live');
+    setIdx(0);
+  });
+
+  $('shuffle').addEventListener('click', function () {
+    stop();
+    state.seedIdx = (state.seedIdx + 1) % SEEDS.length;
+    run = C.train({ seed: SEEDS[state.seedIdx], lr: LR, epochs: EPOCHS });
+    setView('live');
+    setIdx(EPOCHS);
+  });
+
+  $('range').addEventListener('input', function () {
+    stop();
+    if (state.view !== 'live') setView('live');
+    setIdx(Number($('range').value));
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.addEventListener('click', function () { stop(); setView(b.dataset.view); });
+  });
+
+  /* 目录高亮 */
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.rail nav a'));
+    var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var i = secs.indexOf(en.target);
+        if (i < 0) return;
+        links.forEach(function (a, k) { a.classList.toggle('on', k === i); });
+      });
+    }, { rootMargin: '-20% 0px -68% 0px', threshold: 0 });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  })();
+
+  var rt = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(drawChart, 120);
+  });
+
+  /* ---------- 启动 ---------- */
+  buildNet();
+  buildChips();
+  render();
+})();
+</script>
+</body>
+</html>
