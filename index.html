@@ -3,318 +3,302 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#07070f">
-<title>AI 游戏 · 策略学习实验室</title>
-<meta name="description" content="从一局三子棋到一个会自己找路的 Q-learning 机器人：交互式理解游戏 AI 与策略学习。">
+<meta name="theme-color" content="#f6f2e7">
+<title>译研室 · 机器翻译的语境诊断台</title>
+<meta name="description" content="机器翻译常犯哪些错？用上下文、术语表、风格约束与回译校验，把译文从“能看懂”修到“像人写的”。">
 <style>
 :root{
-  --bg:#07070f;
-  --bg2:#0c0c1a;
-  --panel:#111122;
-  --panel2:#17172c;
-  --line:#34345c;
-  --line2:#242442;
-  --ink:#f2efff;
-  --ink2:#c7c3e6;
-  --muted:#958fb8;
-  --dim:#625e84;
-  --lime:#b8ff5c;
-  --cyan:#5bd8ff;
-  --pink:#ff5fa2;
-  --yellow:#ffd166;
-  --red:#ff5c6c;
-  --purple:#9d7bff;
-  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Courier New","Microsoft YaHei","PingFang SC",monospace;
-  --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --paper:#f6f2e7;
+  --paper2:#ede7d8;
+  --white:#fffdf8;
+  --ink:#1e2730;
+  --ink2:#3f4852;
+  --muted:#6f746c;
+  --dim:#9d9c8e;
+  --red:#b94634;
+  --teal:#1d7a72;
+  --gold:#b3862f;
+  --line:#d7ceba;
+  --line2:#e5decf;
+  --sans:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{
-  margin:0; background:var(--bg); color:var(--ink);
-  font-family:var(--mono); font-size:14px; line-height:1.8;
+  margin:0; background:
+    radial-gradient(1100px 600px at 92% -10%, rgba(185,70,52,.075), transparent 60%),
+    radial-gradient(1000px 700px at 0% 105%, rgba(29,122,114,.06), transparent 60%),
+    var(--paper);
+  color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.78;
   -webkit-font-smoothing:antialiased; overflow-x:hidden;
 }
 body::before{
-  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
-  background-image:
-    linear-gradient(to right, rgba(91,216,255,.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(91,216,255,.055) 1px, transparent 1px);
-  background-size:32px 32px;
-  mask-image:radial-gradient(ellipse 120% 90% at 50% 0%, #000 10%, transparent 85%);
-  -webkit-mask-image:radial-gradient(ellipse 120% 90% at 50% 0%, #000 10%, transparent 85%);
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+  background:repeating-linear-gradient(0deg, rgba(30,39,48,.018) 0 1px, transparent 1px 3px);
 }
-body::after{
-  content:""; position:fixed; inset:0; z-index:99; pointer-events:none;
-  background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px);
-  opacity:.22;
-}
-.ambient{
-  position:fixed; inset:0; z-index:0; pointer-events:none;
-  background:
-    radial-gradient(700px 500px at 8% -10%, rgba(91,216,255,.14), transparent 62%),
-    radial-gradient(680px 500px at 98% 2%, rgba(255,95,162,.11), transparent 62%),
-    radial-gradient(900px 700px at 50% 110%, rgba(184,255,92,.06), transparent 65%);
-}
-::selection{background:rgba(184,255,92,.35); color:#fff}
+::selection{background:rgba(185,70,52,.19); color:var(--ink)}
 
-.shell{position:relative; z-index:2; display:grid; grid-template-columns:240px minmax(0,1fr); max-width:1260px; margin:0 auto}
-
-/* ---------- rail ---------- */
-.rail{
-  position:sticky; top:0; align-self:start; height:100vh;
-  padding:36px 20px 24px 22px; border-right:2px dashed var(--line2);
-  display:flex; flex-direction:column; gap:28px;
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:30; background:rgba(246,242,231,.92);
+  backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
 }
-.rail .logo{font-size:12px; letter-spacing:.14em; color:var(--lime)}
-.rail .logo b{display:block; font-size:26px; letter-spacing:-.04em; color:var(--ink); line-height:1.1; margin:6px 0 8px; text-shadow:3px 3px 0 #000}
-.rail .who{font-size:11px; color:var(--muted); line-height:1.8; margin:0}
-.rail nav{display:flex; flex-direction:column; gap:4px}
-.rail nav a{
-  display:grid; grid-template-columns:30px 1fr; align-items:baseline; gap:8px;
-  padding:7px 8px; color:var(--dim); text-decoration:none; font-size:11.5px;
-  border:2px solid transparent; transition:background .15s, color .15s, border-color .15s;
+.topbar-inner{max-width:1180px; margin:0 auto; padding:11px 26px; display:flex; align-items:center; gap:22px}
+.brand{display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; flex:0 0 auto}
+.seal{
+  width:32px; height:32px; background:var(--red); color:#fffdf8; display:grid; place-items:center;
+  font-family:var(--serif); font-size:18px; font-weight:800; border-radius:2px;
+  box-shadow:2px 2px 0 rgba(30,39,48,.18);
 }
-.rail nav a .n{color:var(--pink); font-size:10px}
-.rail nav a:hover{color:var(--ink); background:rgba(91,216,255,.06); border-color:var(--line2)}
-.rail nav a.on{color:var(--lime); border-color:var(--line); background:rgba(184,255,92,.06)}
-.rail .foot{margin-top:auto; font-size:10.5px; color:var(--dim); line-height:1.9}
-.rail .foot .led{display:inline-block; width:7px; height:7px; background:var(--lime); margin-right:6px; box-shadow:0 0 10px var(--lime)}
-.rail .insert{font-size:10px; color:var(--yellow); letter-spacing:.08em}
+.brand b{display:block; font-family:var(--serif); font-size:17px; line-height:1.2; letter-spacing:.02em}
+.brand small{display:block; font-family:var(--mono); font-size:9px; letter-spacing:.15em; color:var(--muted); line-height:1.3}
+.topnav{display:flex; gap:3px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end}
+.topnav a{
+  font-size:12px; color:var(--muted); text-decoration:none; padding:6px 10px; border-radius:2px;
+  border:1px solid transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.topnav a:hover, .topnav a.on{color:var(--ink); border-color:var(--line); background:rgba(255,253,248,.8)}
 
-/* ---------- document ---------- */
-.doc{padding:0 46px 100px; min-width:0}
+.wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:0 26px 90px}
 
-/* ---------- cover ---------- */
-.cover{padding:64px 0 52px; border-bottom:2px dashed var(--line2)}
-.kicker{font-size:10.5px; letter-spacing:.16em; color:var(--cyan); margin:0 0 22px; text-transform:uppercase}
-.kicker b{color:var(--yellow); font-weight:600}
+/* ---------- hero ---------- */
+.hero{
+  display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:42px; align-items:center;
+  padding:58px 0 52px; border-bottom:1px solid var(--line);
+}
+.eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--teal); text-transform:uppercase; margin:0 0 18px}
+.eyebrow b{color:var(--red); font-weight:600}
 h1{
-  margin:0 0 22px; font-size:clamp(40px,6vw,72px); line-height:1.05; letter-spacing:-.05em;
-  font-weight:800; text-shadow:4px 4px 0 #000;
+  font-family:var(--serif); font-size:clamp(42px,6.3vw,74px); line-height:1.04; letter-spacing:-.045em;
+  font-weight:900; margin:0 0 20px;
 }
-h1 .hl{color:var(--lime)}
-h1 .small{font-size:.45em; color:var(--muted); font-weight:500; letter-spacing:.01em}
-.lead{max-width:50em; margin:0; color:var(--ink2); font-size:14px; line-height:1.95}
+h1 em{font-style:normal; color:var(--red)}
+h1 .thin{font-weight:400; color:var(--muted)}
+.lead{margin:0; max-width:40em; font-size:16px; color:var(--ink2); line-height:1.95}
 .lead b{color:var(--ink); font-weight:600}
-.lead .c-lime{color:var(--lime)}
-.lead .c-pink{color:var(--pink)}
-.meta{list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin:24px 0 0; padding:0}
-.meta li{
-  font-size:10.5px; color:var(--ink2); border:2px solid var(--line2); background:rgba(17,17,34,.7);
-  padding:4px 10px; box-shadow:2px 2px 0 #000;
+.hero-tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:22px}
+.tag{
+  font-family:var(--mono); font-size:10.5px; color:var(--muted); border:1px solid var(--line);
+  background:rgba(255,253,248,.55); padding:4px 9px;
 }
-.hero-grid{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:30px; align-items:center; margin-top:36px}
-.terminal{
-  border:2px solid var(--line); background:#0a0a16; box-shadow:6px 6px 0 #000; padding:14px 16px 16px;
-  font-size:11.5px; color:var(--ink2); line-height:2; min-width:0;
+.hero-meta{display:flex; flex-wrap:wrap; gap:6px 22px; margin:24px 0 0; font-family:var(--mono); font-size:10.5px; color:var(--dim)}
+.hero-meta b{color:var(--ink2); font-weight:600}
+
+.proof{
+  position:relative; background:var(--white); border:1px solid var(--line);
+  padding:22px 22px 20px; box-shadow:0 16px 36px rgba(65,55,35,.10);
 }
-.term-bar{display:flex; align-items:center; gap:6px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line2); color:var(--dim); font-size:10px}
-.term-bar i{width:8px; height:8px; display:inline-block; background:var(--pink)}
-.term-bar i:nth-child(2){background:var(--yellow)}
-.term-bar i:nth-child(3){background:var(--lime)}
-.term-bar span{margin-left:6px}
-.term-line{white-space:pre-wrap; overflow-wrap:anywhere}
-.t-prompt{color:var(--lime)}
-.t-ok{color:var(--lime)}
-.t-val{color:var(--cyan)}
-.t-warn{color:var(--pink)}
-.cursor{display:inline-block; width:7px; height:12px; background:var(--lime); vertical-align:-2px; margin-left:4px; animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:0}}
-.hud{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px}
-.stat{border:2px solid var(--line2); background:rgba(17,17,34,.8); padding:10px 12px; box-shadow:3px 3px 0 #000}
-.stat span{display:block; font-size:9.5px; color:var(--dim); letter-spacing:.08em}
-.stat b{display:block; font-size:17px; color:var(--cyan); margin-top:3px}
-.stat small{display:block; font-size:9.5px; color:var(--muted); margin-top:2px}
+.proof::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--red)}
+.proof-label{display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--dim); margin:0 0 18px}
+.proof .quote{font-family:var(--serif); font-size:23px; line-height:1.42; letter-spacing:-.01em; margin:0 0 18px; padding-left:14px}
+.proof .row{display:grid; grid-template-columns:72px 1fr; gap:10px; padding:10px 0; border-top:1px dashed var(--line); font-size:13.5px; line-height:1.65}
+.proof .row .k{font-family:var(--mono); font-size:10px; color:var(--dim); padding-top:2px}
+.proof .bad{color:#8a5b50; text-decoration:line-through; text-decoration-color:rgba(185,70,52,.45)}
+.proof .good{color:var(--teal); font-weight:600}
+.proof .note{
+  font-family:var(--mono); font-size:10.5px; color:var(--muted); margin:14px 0 0; padding-top:12px;
+  border-top:1px solid var(--line2); display:flex; gap:8px; align-items:baseline; line-height:1.7;
+}
+.proof .note::before{content:"→"; color:var(--red)}
 
 /* ---------- section ---------- */
-.sec{padding-top:66px}
-.sec-head{
+.section{padding-top:64px; scroll-margin-top:70px}
+.section-head{
   display:flex; align-items:flex-end; justify-content:space-between; gap:26px;
-  border-bottom:2px dashed var(--line2); padding-bottom:14px; margin-bottom:22px;
+  border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:24px;
 }
-.sec-head h2{margin:0; font-size:22px; line-height:1.35; letter-spacing:-.02em; font-weight:750}
-.sec-head h2 .sn{color:var(--pink); font-size:13px; margin-right:10px; letter-spacing:.04em}
-.sec-note{margin:0; max-width:300px; text-align:right; color:var(--dim); font-size:11px; line-height:1.7}
-.panel{
-  border:2px solid var(--line); background:linear-gradient(180deg, rgba(23,23,44,.94), rgba(10,10,22,.94));
-  box-shadow:6px 6px 0 #000; padding:18px; min-width:0;
-}
-.panel-top{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px}
-.panel-label{font-size:10px; letter-spacing:.1em; color:var(--cyan)}
-.badge{font-size:9.5px; color:var(--yellow); border:1px solid #5c4a18; background:rgba(255,209,102,.07); padding:2px 6px; white-space:nowrap}
-.hint{font-size:10.5px; color:var(--dim); line-height:1.7; margin:12px 0 0}
-.muted{color:var(--dim)}
-.field{display:flex; flex-direction:column; gap:6px; margin-bottom:14px}
-.field label{font-size:10px; color:var(--dim); letter-spacing:.08em}
-select{
-  font-family:var(--mono); font-size:12px; color:var(--ink); background:#0b0b18;
-  border:2px solid var(--line); padding:8px 10px; box-shadow:3px 3px 0 #000; cursor:pointer;
-}
-select:focus{outline:2px solid var(--cyan); outline-offset:2px}
-.btn{
-  font-family:var(--mono); font-size:11.5px; color:var(--ink2); background:var(--panel2);
-  border:2px solid var(--line); padding:9px 13px; box-shadow:3px 3px 0 #000; cursor:pointer;
-  transition:transform .08s, box-shadow .08s, background .15s, border-color .15s;
-}
-.btn:hover{background:#20204a; border-color:var(--cyan); color:var(--ink)}
-.btn:active{transform:translate(3px,3px); box-shadow:0 0 0 #000}
-.btn:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
-.btn.primary{background:var(--lime); color:#0a0a14; border-color:#e3ffb3; font-weight:700}
-.btn.primary:hover{background:#cbff86; color:#0a0a14; border-color:#fff}
-.btn.ghost{background:transparent; color:var(--dim)}
-.btn.ghost:hover{color:var(--ink); background:rgba(255,255,255,.03)}
+.section-head h2{font-family:var(--serif); font-size:29px; line-height:1.32; letter-spacing:-.025em; margin:0; font-weight:800}
+.section-head h2 .n{font-family:var(--mono); font-size:11px; color:var(--red); letter-spacing:.12em; margin-right:11px; font-weight:500}
+.section-head p{margin:0; max-width:330px; text-align:right; font-size:12px; color:var(--muted); line-height:1.75}
+.after-note{font-size:11.5px; color:var(--dim); line-height:1.8; margin:16px 0 0; max-width:62em}
+.after-note b{color:var(--ink2); font-weight:600}
 
-/* ---------- tic tac toe ---------- */
-.game-grid{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:24px; align-items:start}
-.board{
-  display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:390px; margin:0 auto;
-  padding:8px; background:#070711; border:2px solid var(--line2);
+/* ---------- problem cards ---------- */
+.problems{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+.problem{
+  background:rgba(255,253,248,.84); border:1px solid var(--line); padding:18px 18px 16px;
+  display:flex; flex-direction:column; min-height:210px;
+  transition:box-shadow .2s, transform .2s, border-color .2s;
 }
-.cell{
-  aspect-ratio:1/1; display:grid; place-items:center; padding:0;
-  background:#121225; border:2px solid var(--line); color:var(--ink);
-  font-family:var(--mono); font-size:clamp(34px,5.6vw,56px); font-weight:800; line-height:1;
-  cursor:pointer; text-shadow:3px 3px 0 #000;
-  transition:background .14s, border-color .14s, transform .08s;
+.problem:hover{box-shadow:0 10px 24px rgba(65,55,35,.08); transform:translateY(-2px); border-color:#c7bca3}
+.ptag{font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--red); margin-bottom:10px}
+.problem h3{font-family:var(--serif); font-size:19px; line-height:1.4; margin:0 0 8px; letter-spacing:-.01em}
+.problem p{font-size:12.5px; color:var(--ink2); line-height:1.78; margin:0}
+.problem .ex{
+  margin-top:12px; padding-top:10px; border-top:1px dashed var(--line);
+  font-family:var(--mono); font-size:10.5px; line-height:1.75; color:var(--muted);
 }
-.cell:hover:not(:disabled){background:#1d1d3a; border-color:var(--cyan); transform:translateY(-2px)}
-.cell:disabled{cursor:default; opacity:1}
-.cell.x{color:var(--lime)}
-.cell.o{color:var(--pink)}
-.cell.win{background:rgba(184,255,92,.14); border-color:var(--lime); animation:winblink .9s steps(2) infinite}
-@keyframes winblink{50%{background:rgba(184,255,92,.28)}}
-.cell:focus-visible{outline:2px solid var(--cyan); outline-offset:-4px}
-.game-side{display:flex; flex-direction:column; gap:14px}
-.status-box{
-  border:2px solid var(--line2); background:#0b0b18; padding:10px 12px;
-  font-size:12px; color:var(--lime); min-height:44px;
+.problem .ex b{color:var(--ink2); font-weight:500}
+.problem .ex .bad{color:var(--red); text-decoration:line-through; text-decoration-color:rgba(185,70,52,.35)}
+.plink{
+  margin-top:12px; align-self:flex-start; border:0; background:transparent; padding:0;
+  font-family:var(--mono); font-size:10.5px; color:var(--teal); cursor:pointer;
+  border-bottom:1px solid rgba(29,122,114,.35); text-decoration:none;
 }
-.status-box.lose{color:var(--red)}
-.status-box.win{color:var(--lime)}
-.status-box.draw{color:var(--yellow)}
-.status-box.think{color:var(--cyan)}
-.eval-box{border:2px dashed var(--line2); padding:10px 12px; background:rgba(10,10,22,.6)}
-.eval-box .label{font-size:9.5px; color:var(--dim); letter-spacing:.08em; margin-bottom:8px}
-.eval-list{display:flex; flex-wrap:wrap; gap:6px; min-height:24px; font-size:10.5px}
-.eval-chip{border:1px solid var(--line2); background:#0e0e1e; padding:2px 6px; color:var(--ink2); white-space:nowrap}
-.eval-chip b{color:var(--cyan); font-weight:600; margin-left:4px}
-.fine{font-size:10.5px; color:var(--dim); line-height:1.75; margin:0}
+.plink:hover{color:var(--red); border-bottom-color:var(--red)}
+.problem.wide{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:26px; min-height:0; align-items:center}
+.problem.wide p{max-width:none}
+.problem.wide .ex{margin-top:0}
+.problem.wide .plink{grid-column:1 / -1; margin-top:0}
 
-/* ---------- concepts ---------- */
-.concepts{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
-.concept{border:2px solid var(--line2); background:rgba(17,17,34,.8); padding:15px; box-shadow:4px 4px 0 #000}
-.glyph{
-  width:38px; height:38px; display:grid; place-items:center; margin-bottom:10px;
-  border:2px solid currentColor; font-size:18px; font-weight:800; box-shadow:2px 2px 0 #000;
+/* ---------- workbench ---------- */
+.workbench{background:var(--white); border:1px solid var(--line); box-shadow:0 14px 34px rgba(65,55,35,.08); overflow:hidden}
+.wb-top{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:15px 20px;
+  border-bottom:1px solid var(--line); background:rgba(237,231,216,.45);
 }
-.glyph.s{color:var(--cyan)} .glyph.a{color:var(--lime)} .glyph.r{color:var(--yellow)} .glyph.p{color:var(--pink)}
-.concept h3{margin:0 0 6px; font-size:13px; font-weight:700}
-.concept p{margin:0; color:var(--ink2); font-size:11.5px; line-height:1.75}
-.concept .mini{margin-top:9px; padding-top:8px; border-top:1px dashed var(--line2); color:var(--dim); font-size:10px; line-height:1.65}
-.formula-box{margin-top:18px; border:2px solid var(--line2); background:#090913; padding:16px; box-shadow:4px 4px 0 #000}
-.formula-box .label{font-size:9.5px; letter-spacing:.12em; color:var(--dim); margin:0 0 10px}
-.formula-box code{display:block; color:var(--lime); font-size:clamp(11px,1.4vw,15px); overflow-x:auto; white-space:nowrap; padding-bottom:4px; line-height:2}
-.legend{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:10px; color:var(--dim)}
-.legend b{color:var(--ink2); font-weight:500}
-
-/* ---------- q learning ---------- */
-.world-grid{display:grid; grid-template-columns:minmax(250px,1fr) minmax(0,1.1fr); gap:24px; align-items:start}
-.world{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:8px; background:#070711; border:2px solid var(--line2); max-width:420px; margin:0 auto}
-.wcell{
-  aspect-ratio:1/1; position:relative; border:2px solid var(--line2);
-  background:rgba(91,216,255,var(--heat,.06)); display:grid; place-items:center; min-width:0; overflow:hidden;
+.dir-tabs{display:flex; border:1px solid var(--line); background:var(--paper)}
+.dir-tab{
+  border:0; background:transparent; padding:6px 12px; font-family:var(--mono); font-size:11px;
+  color:var(--muted); cursor:pointer;
 }
-.wcell.wall{
-  background:repeating-linear-gradient(45deg,#1b1b32 0 5px,#0c0c19 5px 10px);
-  border-color:#28284a;
+.dir-tab:hover{color:var(--ink)}
+.dir-tab.on{background:var(--ink); color:#fffdf8}
+.wb-note{font-family:var(--mono); font-size:10px; color:var(--dim); margin-left:auto}
+.wb-tabs{display:flex; flex-wrap:wrap; gap:6px; padding:13px 20px; border-bottom:1px solid var(--line2); background:rgba(255,253,248,.6)}
+.wb-tab{
+  border:1px solid var(--line); background:transparent; padding:5px 10px; font-family:var(--mono);
+  font-size:10.5px; color:var(--muted); cursor:pointer; border-radius:2px;
 }
-.wcell.onpath{box-shadow:inset 0 0 0 2px rgba(184,255,92,.72)}
-.wcell.goal{border-color:var(--yellow)}
-.wcell.start{border-color:var(--lime)}
-.wtag{position:absolute; left:4px; top:0; font-size:9px; color:var(--yellow); line-height:1.4}
-.wcell.start .wtag{color:var(--lime)}
-.warrow{font-size:clamp(15px,2vw,21px); line-height:1; color:var(--ink); text-shadow:2px 2px 0 #000}
-.wcell.wall .warrow{color:var(--dim)}
-.wval{position:absolute; right:4px; bottom:0; font-size:8.5px; color:var(--muted); line-height:1.4}
-.btnrow{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px}
-.qstats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px}
-.qstat{border:2px solid var(--line2); background:#0b0b18; padding:9px 11px}
-.qstat span{display:block; font-size:9px; letter-spacing:.07em; color:var(--dim); text-transform:uppercase}
-.qstat b{display:block; font-size:18px; color:var(--cyan); margin-top:2px}
-.path-line{font-size:11px; color:var(--ink2); margin:0 0 14px; border-left:3px solid var(--lime); padding-left:10px; min-height:22px}
-.chartbox{border:2px solid var(--line2); background:#080812; padding:8px}
-#chart{display:block; width:100%; height:170px}
-.q-legend{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:10px; color:var(--dim); margin-top:10px}
-.q-legend b{color:var(--ink2); font-weight:500}
+.wb-tab:hover{border-color:#c7bca3; color:var(--ink)}
+.wb-tab.on{background:var(--red); border-color:var(--red); color:#fffdf8}
+.wb-grid{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.wb-left{padding:22px 24px; border-right:1px solid var(--line2); min-width:0}
+.wb-right{padding:22px 24px; background:linear-gradient(180deg,#fbf8f0,#f4efe3); min-width:0}
+.source-label{font-family:var(--mono); font-size:10px; letter-spacing:.1em; color:var(--dim); margin-bottom:6px}
+.source-text{
+  font-family:var(--serif); font-size:21px; line-height:1.48; margin:0 0 20px;
+  padding-left:12px; border-left:3px solid var(--ink); overflow-wrap:anywhere;
+}
+.field{display:flex; flex-direction:column; gap:5px; margin-bottom:13px}
+.field label{font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--muted)}
+.field label span{opacity:.65; letter-spacing:0}
+.field input, .field textarea, .field select{
+  width:100%; font-family:var(--sans); font-size:12.5px; color:var(--ink);
+  background:var(--paper); border:1px solid var(--line); padding:8px 10px; border-radius:2px;
+}
+.field textarea{resize:vertical; min-height:62px; line-height:1.65}
+.field input:focus, .field textarea:focus, .field select:focus{
+  outline:2px solid rgba(29,122,114,.32); outline-offset:1px; border-color:var(--teal);
+}
+.field-row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.reset-line{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:4px}
+.link-btn{
+  border:0; background:transparent; padding:0; color:var(--teal); font-family:var(--mono);
+  font-size:10.5px; cursor:pointer; border-bottom:1px solid rgba(29,122,114,.35);
+}
+.link-btn:hover{color:var(--red); border-bottom-color:var(--red)}
+.active-style{font-family:var(--mono); font-size:10px; color:var(--dim)}
+.demo-note{font-family:var(--mono); font-size:10.5px; color:var(--dim); line-height:1.65; margin:10px 0 0}
+.tcard{border:1px solid var(--line); background:var(--white); padding:14px 16px; margin-bottom:14px}
+.tcard.base{border-left:3px solid var(--red)}
+.tcard.enh{border-left:3px solid var(--teal); background:rgba(29,122,114,.035); margin-bottom:0}
+.tcard .thead{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-family:var(--mono); font-size:10px; color:var(--dim); margin-bottom:6px}
+.tcard .tag{font-size:10px; color:var(--red); letter-spacing:.04em}
+.tcard.enh .tag{color:var(--teal)}
+.tcard .trans{font-family:var(--serif); font-size:20px; line-height:1.55; margin:0; color:var(--ink); overflow-wrap:anywhere}
+.tcard.base .trans{color:#7a574d}
+.why-box{border-top:1px solid var(--line); padding-top:14px; margin-top:14px}
+.why-box h3{font-family:var(--mono); font-size:10px; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; margin:0 0 8px; font-weight:500}
+.why-list{list-style:none; margin:0; padding:0}
+.why-list li{position:relative; padding-left:17px; font-size:12px; color:var(--ink2); line-height:1.75; margin:5px 0}
+.why-list li::before{content:"→"; position:absolute; left:0; color:var(--teal)}
+.why-list li b{color:var(--ink); font-weight:600}
 
-/* ---------- timeline ---------- */
-.milestones{display:grid; grid-template-columns:1fr 1fr; gap:14px}
-.milestone{border:2px solid var(--line2); background:rgba(17,17,34,.8); padding:16px; box-shadow:4px 4px 0 #000}
-.milestone.wide{grid-column:1 / -1}
-.milestone .year{font-size:24px; font-weight:800; color:var(--pink); line-height:1.1; letter-spacing:-.03em; text-shadow:2px 2px 0 #000}
-.milestone h3{margin:8px 0 5px; font-size:13px; font-weight:700}
-.milestone p{margin:0; font-size:11.5px; color:var(--ink2); line-height:1.75}
-.milestone .tagline{display:inline-block; margin-top:8px; font-size:10px; color:var(--dim); border-top:1px dashed var(--line2); padding-top:6px}
+/* ---------- pipeline ---------- */
+.pipeline{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px}
+.pstep{position:relative; background:rgba(255,253,248,.84); border:1px solid var(--line); padding:16px 15px; min-height:196px}
+.pstep::after{
+  content:"→"; position:absolute; right:-10px; top:50%; transform:translateY(-50%);
+  color:var(--dim); font-family:var(--mono); font-size:12px;
+}
+.pstep:last-child::after{display:none}
+.pstep .num{font-family:var(--serif); font-size:28px; line-height:1; color:var(--gold); margin-bottom:9px}
+.pstep h3{font-size:14px; font-weight:700; margin:0 0 6px}
+.pstep p{font-size:11.5px; color:var(--ink2); line-height:1.7; margin:0}
+.pstep .mini{margin-top:10px; padding-top:8px; border-top:1px dashed var(--line); font-family:var(--mono); font-size:10px; color:var(--dim); line-height:1.6}
 
-/* ---------- comparison & summary ---------- */
-.table-wrap{overflow-x:auto; border:2px solid var(--line2); background:rgba(8,8,18,.72); box-shadow:6px 6px 0 #000}
-.cmp{width:100%; border-collapse:collapse; font-size:11.5px; min-width:680px}
-.cmp th, .cmp td{padding:10px 12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line2)}
-.cmp th{font-size:10px; letter-spacing:.08em; color:var(--cyan); background:#121226; white-space:nowrap}
-.cmp td:first-child{color:var(--lime); white-space:nowrap; font-weight:600}
+/* ---------- checklist ---------- */
+.check-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.82fr); gap:24px; align-items:start}
+.check-card{background:var(--white); border:1px solid var(--line); padding:22px}
+.check-item{display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px dashed var(--line); cursor:pointer}
+.check-item:last-child{border-bottom:0}
+.check-item input{accent-color:var(--teal); width:16px; height:16px; margin-top:4px; cursor:pointer; flex:0 0 auto}
+.check-item span{font-size:13px; color:var(--ink2); line-height:1.65}
+.score-card{border-left:3px solid var(--gold); padding:6px 0 6px 18px}
+.score-card h3{font-family:var(--serif); font-size:19px; margin:0 0 8px}
+.score-big{font-family:var(--serif); font-size:56px; line-height:1; color:var(--teal); font-variant-numeric:tabular-nums}
+.score-big small{font-size:18px; color:var(--dim); font-family:var(--mono); margin-left:4px}
+.progress{height:7px; background:var(--line2); margin:14px 0; overflow:hidden}
+.progress i{display:block; height:100%; width:0; background:var(--teal); transition:width .2s}
+.score-status{font-size:12.5px; color:var(--ink2); margin:0 0 16px}
+.human-title{font-family:var(--serif); font-size:19px; margin:22px 0 10px}
+.human-list{list-style:none; margin:0; padding:0}
+.human-list li{font-size:12px; color:var(--muted); padding-left:18px; position:relative; margin:6px 0; line-height:1.7}
+.human-list li::before{content:"•"; position:absolute; left:2px; color:var(--red)}
+
+/* ---------- table & summary ---------- */
+.table-wrap{overflow-x:auto; background:var(--white); border:1px solid var(--line); box-shadow:0 10px 28px rgba(65,55,35,.07)}
+.cmp{width:100%; border-collapse:collapse; min-width:680px; font-size:12px}
+.cmp th, .cmp td{padding:11px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line2)}
+.cmp th{font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--muted); background:rgba(237,231,216,.45); font-weight:500}
+.cmp td:first-child{color:var(--ink); font-weight:600; white-space:nowrap; font-family:var(--serif); font-size:13px}
 .cmp tr:last-child td{border-bottom:0}
-.cmp tr:hover td{background:rgba(91,216,255,.035)}
-.research{margin-top:26px; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:24px}
-.research h3{margin:0 0 12px; font-size:14px; color:var(--yellow)}
-.note-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
-.note-list li{position:relative; padding-left:20px; color:var(--ink2); font-size:11.5px; line-height:1.8}
-.note-list li::before{content:"▸"; position:absolute; left:0; color:var(--lime)}
-.note-list b{color:var(--ink)}
-.refs{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px; font-size:10.5px; line-height:1.7}
-.refs li{padding-left:20px; position:relative; color:var(--muted)}
-.refs li::before{content:counter(r, decimal-leading-zero); counter-increment:r; position:absolute; left:0; color:var(--pink); font-size:9px; top:2px}
-.refs{counter-reset:r}
-.refs a{color:var(--cyan); text-decoration:none; border-bottom:1px dotted rgba(91,216,255,.4)}
-.refs a:hover{color:var(--lime); border-bottom-color:var(--lime)}
+.cmp tbody tr:hover td{background:rgba(29,122,114,.03)}
+.bottom-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.95fr); gap:26px; margin-top:24px}
+.take-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+.take-list li{position:relative; padding-left:18px; color:var(--ink2); font-size:12.5px; line-height:1.8}
+.take-list li::before{content:"▸"; position:absolute; left:0; color:var(--teal)}
+.take-list b{color:var(--ink)}
+.refs{list-style:none; margin:0; padding:0; counter-reset:r; display:flex; flex-direction:column; gap:8px}
+.refs li{position:relative; padding-left:24px; font-size:11px; color:var(--muted); line-height:1.7}
+.refs li::before{counter-increment:r; content:counter(r, decimal-leading-zero); position:absolute; left:0; top:1px; color:var(--red); font-family:var(--mono); font-size:9.5px}
+.refs a{color:var(--teal); text-decoration:none; border-bottom:1px dotted rgba(29,122,114,.4)}
+.refs a:hover{color:var(--red); border-bottom-color:var(--red)}
+.side-title{font-family:var(--serif); font-size:19px; margin:0 0 12px}
 
 /* ---------- footer ---------- */
-footer{margin:70px 0 0; padding:22px 0 0; border-top:2px dashed var(--line2); display:flex; justify-content:space-between; gap:18px; flex-wrap:wrap; font-size:10px; color:var(--dim); line-height:1.8}
+footer{
+  margin:70px 0 0; padding:22px 0 0; border-top:1px solid var(--line);
+  display:flex; justify-content:space-between; gap:18px; flex-wrap:wrap;
+  font-family:var(--mono); font-size:10px; color:var(--dim); line-height:1.8;
+}
 footer b{color:var(--muted); font-weight:500}
 
 /* ---------- responsive ---------- */
-@media (max-width:1080px){
-  .shell{grid-template-columns:1fr}
-  .rail{position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px 24px; border-right:0; border-bottom:2px dashed var(--line2); padding:20px 24px 16px}
-  .rail nav{flex-direction:row; flex-wrap:wrap; gap:2px 8px; margin-left:auto}
-  .rail nav a{grid-template-columns:auto auto; padding:5px 7px}
-  .rail .foot{display:none}
-  .doc{padding:0 26px 80px}
-  .hero-grid{grid-template-columns:1fr; gap:24px}
-  .terminal{max-width:640px}
-  .world-grid{grid-template-columns:1fr}
-  .world{max-width:380px}
+@media (max-width:1020px){
+  .hero{grid-template-columns:1fr; gap:28px}
+  .problems{grid-template-columns:1fr 1fr}
+  .problem.wide{grid-template-columns:1fr; gap:12px}
+  .pipeline{grid-template-columns:1fr 1fr}
+  .pstep::after{display:none}
+  .bottom-grid{grid-template-columns:1fr}
+  .wb-grid{grid-template-columns:1fr}
+  .wb-left{border-right:0; border-bottom:1px solid var(--line2)}
 }
-@media (max-width:860px){
-  .game-grid{grid-template-columns:1fr}
-  .concepts{grid-template-columns:1fr 1fr}
-  .research{grid-template-columns:1fr}
-  .sec-head{flex-direction:column; align-items:flex-start; gap:8px}
-  .sec-note{text-align:left; max-width:none}
-  .milestones{grid-template-columns:1fr}
-  .milestone.wide{grid-column:auto}
+@media (max-width:820px){
+  .topbar-inner{padding:10px 18px}
+  .topnav a{font-size:11px; padding:5px 7px}
+  .section-head{flex-direction:column; align-items:flex-start; gap:8px}
+  .section-head p{text-align:left; max-width:52em}
+  .check-grid{grid-template-columns:1fr}
 }
-@media (max-width:600px){
-  body{font-size:13px}
-  .doc{padding:0 16px 64px}
-  .cover{padding:42px 0 34px}
-  .hud{grid-template-columns:1fr}
-  .concepts{grid-template-columns:1fr}
-  .qstats{grid-template-columns:1fr 1fr}
-  .rail{padding:16px}
-  .rail .who{display:none}
-  .rail .logo b{font-size:20px}
-  .board{max-width:340px}
-  .meta li{font-size:9.5px}
+@media (max-width:620px){
+  body{font-size:14px}
+  .wrap{padding:0 16px 70px}
+  .hero{padding:40px 0 34px}
+  .problems{grid-template-columns:1fr}
+  .pipeline{grid-template-columns:1fr}
+  .field-row{grid-template-columns:1fr}
+  .proof{padding:18px}
+  .proof .quote{font-size:20px}
+  .wb-left,.wb-right{padding:18px}
+  .topbar-inner{flex-wrap:wrap; gap:8px}
+  .brand small{display:none}
+  .topnav{margin-left:0; justify-content:flex-start}
+  .wb-note{margin-left:0; width:100%}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -323,556 +307,628 @@ footer b{color:var(--muted); font-weight:500}
 </style>
 </head>
 <body>
-<div class="ambient" aria-hidden="true"></div>
 
-<div class="shell">
-
-  <aside class="rail">
-    <div>
-      <div class="logo"><b>AI/33</b>GAME LAB<br>策略学习实验室</div>
-      <p class="who">从三子棋到自我找路：<br>看懂游戏 AI 如何做决定、<br>如何从奖励里变聪明。</p>
-    </div>
-    <nav aria-label="页面目录">
-      <a href="#s1" class="on"><span class="n">[01]</span><span>三子棋对战</span></a>
-      <a href="#s2"><span class="n">[02]</span><span>策略学习是什么</span></a>
-      <a href="#s3"><span class="n">[03]</span><span>Q-learning 迷宫</span></a>
-      <a href="#s4"><span class="n">[04]</span><span>游戏 AI 时间线</span></a>
-      <a href="#s5"><span class="n">[05]</span><span>方法与小结</span></a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="译研室">
+      <span class="seal">译</span>
+      <span><b>译研室</b><small>MT · CONTEXT LAB</small></span>
+    </a>
+    <nav class="topnav" aria-label="章节导航">
+      <a href="#s1">01 问题</a>
+      <a href="#s2">02 诊断台</a>
+      <a href="#s3">03 解决方案</a>
+      <a href="#s4">04 人工复核</a>
+      <a href="#s5">05 结论与参考</a>
     </nav>
-    <div class="foot">
-      <div><span class="led"></span>本地计算 · 无需后端</div>
-      <div>选题 33 · AI 游戏 / 策略学习</div>
-      <div class="insert">INSERT COIN &#9654;</div>
-    </div>
-  </aside>
+  </div>
+</header>
 
-  <main class="doc">
+<div class="wrap" id="top">
 
-    <header class="cover">
-      <p class="kicker">COURSE PROJECT <b>//</b> 选题 33 <b>//</b> AI 游戏 · 策略学习</p>
-      <h1>AI 是怎么<br><span class="hl">学会打游戏</span>的<span class="small">？</span></h1>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">MACHINE TRANSLATION <b>//</b> 语境、术语与风格</p>
+      <h1>机器翻译，<br>怎样才算<span style="color:var(--red)">译得对</span>？</h1>
       <p class="lead">
-        游戏规则清楚、输赢明确，是研究“策略”的绝佳试验场。这个页面做两个实验：
-        先和一个会穷举的 <span class="c-pink">极小极大 AI</span> 下一局三子棋，
-        再看一个 <span class="c-lime">Q-learning</span> 小机器人如何只靠奖励，自己学会在迷宫里找路。
+        把一句英文丢进翻译框，通常能立刻得到一个“说得通”的句子。但机器翻译翻车的，往往不是单词，而是
+        <b>语境、指代、习语、术语和语气</b>。这个页面先列出这些高频问题，再用一个可操作的诊断台，
+        演示怎样把译文从“能看懂”修到“像人写的”。
       </p>
-      <ul class="meta">
-        <li>三子棋 · 人机对战</li>
-        <li>Q-learning · 5×5 迷宫</li>
-        <li>状态 / 动作 / 奖励 / 策略</li>
-        <li>单文件 · 离线可用</li>
-      </ul>
-
-      <div class="hero-grid">
-        <div class="terminal" role="img" aria-label="游戏 AI 控制台示例">
-          <div class="term-bar"><i></i><i></i><i></i><span>AI_TERMINAL.EXE</span></div>
-          <div class="term-line"><span class="t-prompt">$</span> load game <span class="t-val">tic_tac_toe</span></div>
-          <div class="term-line"><span class="t-prompt">&gt;</span> mode: <span class="t-warn">human vs minimax</span></div>
-          <div class="term-line"><span class="t-prompt">&gt;</span> board state: <span class="t-val">3x3</span> · actions: <span class="t-val">9</span></div>
-          <div class="term-line"><span class="t-prompt">&gt;</span> next experiment: <span class="t-val">q_learning_grid</span></div>
-          <div class="term-line"><span class="t-prompt">&gt;</span> reward: <span class="t-ok">+10 REACH GOAL</span> / <span class="t-warn">-0.1 STEP</span></div>
-          <div class="term-line"><span class="t-prompt">&gt;</span> waiting for player...<span class="cursor"></span></div>
-        </div>
-
-        <div class="hud">
-          <div class="stat"><span>棋盘</span><b>3 × 3</b><small>8 条连线</small></div>
-          <div class="stat"><span>迷宫动作</span><b>4 向</b><small>上 / 下 / 左 / 右</small></div>
-          <div class="stat"><span>学习信号</span><b>奖励 R</b><small>+10 / -1 / -0.1</small></div>
-        </div>
+      <div class="hero-tags">
+        <span class="tag">英 → 中为主</span>
+        <span class="tag">中 → 英对照</span>
+        <span class="tag">内置例句 · 规则演示</span>
+        <span class="tag">可改上下文 / 术语表 / 风格</span>
       </div>
-    </header>
+      <div class="hero-meta">
+        <span><b>7</b> 类高频问题</span>
+        <span><b>14</b> 个交互例句</span>
+        <span><b>5</b> 层增强流程</span>
+        <span><b>离线</b> · 无外部依赖</span>
+      </div>
+    </div>
 
-    <!-- ============ 01 ============ -->
-    <section class="sec" id="s1">
-      <div class="sec-head">
-        <h2><span class="sn">[01]</span>先玩一局：三子棋</h2>
-        <p class="sec-note">你执 X 先手，AI 执 O。<br>三子连成一线即胜。</p>
+    <aside class="proof" aria-label="翻译校样示例">
+      <div class="proof-label"><span>校样 / PROOF 01</span><span>英 → 中</span></div>
+      <p class="quote">Sarah told Emma that she had won the prize.</p>
+      <div class="row"><span class="k">原译</span><span class="bad">萨拉告诉艾玛她赢了奖。</span></div>
+      <div class="row"><span class="k">改译</span><span class="good">萨拉告诉艾玛：艾玛赢了奖。</span></div>
+      <p class="note">语境补充：获奖者是 Emma → “she” 绑定为 Emma</p>
+    </aside>
+  </header>
+
+  <!-- ============ 01 ============ -->
+  <section class="section" id="s1">
+    <div class="section-head">
+      <h2><span class="n">[01]</span>机翻最常翻错的 7 个地方</h2>
+      <p>问题不是“词不认识”，<br>而是“只看一句话，看不到语境”。</p>
+    </div>
+
+    <div class="problems">
+      <article class="problem">
+        <div class="ptag">P1 · 一词多义</div>
+        <h3>bank 是银行，还是河岸？</h3>
+        <p>多义词在不同语境里含义完全不同。句子级机翻只看到当前句，容易选到最常见的义项。</p>
+        <div class="ex"><b>原文：</b>The bank of the river was steep.<br><span class="bad">河岸的银行很陡。</span></div>
+        <button class="plink" type="button" data-dir="en2zh" data-id="polysemy">在诊断台试译 →</button>
+      </article>
+
+      <article class="problem">
+        <div class="ptag">P2 · 指代不明</div>
+        <h3>she 到底指的是谁？</h3>
+        <p>代词、省略句需要跨句信息。只译当前句时，模型只能猜，中文里又保留成模糊的“她”。</p>
+        <div class="ex"><b>原文：</b>Sarah told Emma that she had won the prize.<br><span class="bad">萨拉告诉艾玛她赢了奖。</span></div>
+        <button class="plink" type="button" data-dir="en2zh" data-id="pronoun">在诊断台试译 →</button>
+      </article>
+
+      <article class="problem">
+        <div class="ptag">P3 · 习语与文化</div>
+        <h3>下雨为什么会下猫和狗？</h3>
+        <p>习语、俗语不能按字面逐词翻译；有些祝福语直译甚至会产生冒犯。</p>
+        <div class="ex"><b>原文：</b>It's raining cats and dogs.<br><span class="bad">正在下猫和狗。</span></div>
+        <button class="plink" type="button" data-dir="en2zh" data-id="idiom">在诊断台试译 →</button>
+      </article>
+
+      <article class="problem">
+        <div class="ptag">P4 · 术语与语域</div>
+        <h3>down 不总是“向下”</h3>
+        <p>同一词在 IT、医学、法律里的译法不同；“语域”不对，句子语法正确但读起来不像该领域的话。</p>
+        <div class="ex"><b>原文：</b>The server is down.<br><span class="bad">服务器是下。</span></div>
+        <button class="plink" type="button" data-dir="en2zh" data-id="technical">在诊断台试译 →</button>
+      </article>
+
+      <article class="problem">
+        <div class="ptag">P5 · 语序与口语</div>
+        <h3>中文不是英语的逐词镜像</h3>
+        <p>逐词对应的语序会带来“翻译腔”。口语字幕还要更短、更符合说话节奏。</p>
+        <div class="ex"><b>原文：</b>The app crashed when I clicked the button.<br><span class="bad">应用崩溃了，当我点击按钮时。</span></div>
+        <button class="plink" type="button" data-dir="en2zh" data-id="wordorder">在诊断台试译 →</button>
+      </article>
+
+      <article class="problem">
+        <div class="ptag">P6 · 篇章不一致</div>
+        <h3>同一个 Dr.，一会儿医生一会儿博士</h3>
+        <p>长文档里，同一个称谓、人名、术语如果没有统一策略，前后会打架，读者越看越困惑。</p>
+        <div class="ex"><b>原文：</b>Dr. Chen is a professor.<br><span class="bad">陈医生是教授。</span></div>
+        <button class="plink" type="button" data-dir="en2zh" data-id="consistency">在诊断台试译 →</button>
+      </article>
+
+      <article class="problem wide">
+        <div>
+          <div class="ptag">P7 · 低资源与幻觉</div>
+          <h3>没有原文依据的“脑补”</h3>
+          <p>面对训练数据稀缺的小语种和细分领域，模型可能漏译、误译，甚至编出原文没有的信息。这时问题不是简单换个词，而是要让不确定性可见，并把核对交回给人。</p>
+        </div>
+        <div class="ex"><b>原文：</b>The meeting was moved to 3 p.m.<br><span class="bad">会议被取消了。</span>（原文没有“取消”）</div>
+        <a class="plink" href="#s3">看修复流程 →</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section class="section" id="s2">
+    <div class="section-head">
+      <h2><span class="n">[02]</span>诊断台：同一句话，两种译法</h2>
+      <p>选择例句，改一改上下文和术语表，<br>看译文如何被“语境”修正。</p>
+    </div>
+
+    <div class="workbench">
+      <div class="wb-top">
+        <div class="dir-tabs" id="dirTabs" role="tablist" aria-label="翻译方向">
+          <button class="dir-tab on" type="button" data-dir="en2zh" aria-selected="true">英 → 中</button>
+          <button class="dir-tab" type="button" data-dir="zh2en" aria-selected="false">中 → 英</button>
+        </div>
+        <span class="wb-note">离线规则演示 · 非在线大模型</span>
       </div>
 
-      <div class="game-grid">
-        <div class="panel">
-          <div class="panel-top">
-            <span class="panel-label">BOARD // 3×3</span>
-            <span class="badge">你 VS 极小极大 AI</span>
-          </div>
-          <div class="board" id="board" role="grid" aria-label="三子棋棋盘"></div>
-          <p class="hint">点击空格落子。AI 落子前会停顿半秒，像在“思考”。</p>
-        </div>
+      <div class="wb-tabs" id="wbTabs" role="tablist" aria-label="示例"></div>
 
-        <div class="panel game-side">
+      <div class="wb-grid">
+        <div class="wb-left">
+          <div class="source-label">源文 / SOURCE</div>
+          <p class="source-text" id="sourceText"></p>
+
           <div class="field">
-            <label for="difficulty">对手难度</label>
-            <select id="difficulty">
-              <option value="hard" selected>高手 · 极小极大（不会输）</option>
-              <option value="normal">普通 · 有时随机</option>
-              <option value="easy">新手 · 完全随机</option>
-            </select>
+            <label for="ctx">补充上下文 <span>（改一改，看译文怎么变）</span></label>
+            <textarea id="ctx" rows="2" spellcheck="false"></textarea>
           </div>
 
-          <div class="status-box" id="status" role="status">你的回合（X）</div>
-
-          <div class="eval-box">
-            <div class="label">AI 的思考记录</div>
-            <div class="eval-list" id="aiEval"><span class="muted">还没有落子。</span></div>
+          <div class="field-row">
+            <div class="field">
+              <label for="gloss">术语表 / 固定译法</label>
+              <input id="gloss" type="text" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="style">风格</label>
+              <select id="style">
+                <option value="general">通用</option>
+                <option value="subtitle">口语字幕</option>
+                <option value="formal">专业正式</option>
+              </select>
+            </div>
           </div>
 
-          <div class="btnrow" style="margin-bottom:0">
-            <button class="btn primary" id="resetGame">重新开局</button>
+          <div class="reset-line">
+            <button class="link-btn" type="button" id="resetExample">重置本例</button>
+            <span class="active-style" id="activeStyle"></span>
           </div>
 
-          <p class="fine">
-            高手模式用极小极大搜索：把自己赢记作 +10、平局 0、输 -10，假设双方都选最好的一步。
-            三子棋状态很少，所以它能“算到底”。<b>注意：这是搜索，不是神经网络。</b>
+          <p class="demo-note">
+            演示用内置规则模拟“语境增强翻译”：上下文和术语表会真正影响右侧结果。
+            它不是通用翻译模型；换成任意句子不会自动翻译。
           </p>
         </div>
-      </div>
-    </section>
 
-    <!-- ============ 02 ============ -->
-    <section class="sec" id="s2">
-      <div class="sec-head">
-        <h2><span class="sn">[02]</span>策略学习：四个关键词</h2>
-        <p class="sec-note">把游戏想成一个循环：<br>看到局面 → 做动作 → 拿奖励 → 更新策略。</p>
-      </div>
-
-      <div class="concepts">
-        <div class="concept">
-          <div class="glyph s">S</div>
-          <h3>状态 State</h3>
-          <p>AI 现在看到的局面。三子棋是棋盘上的 9 个格子，迷宫是机器人所在的那一格。</p>
-          <div class="mini">例：X 在左上、O 在中心、轮到 O 走。</div>
-        </div>
-        <div class="concept">
-          <div class="glyph a">A</div>
-          <h3>动作 Action</h3>
-          <p>AI 可以做的选择。三子棋是落在哪个空格，迷宫是向上、下、左、右走一格。</p>
-          <div class="mini">动作空间越大，搜索和学习的难度越高。</div>
-        </div>
-        <div class="concept">
-          <div class="glyph r">R</div>
-          <h3>奖励 Reward</h3>
-          <p>做对或做错后的反馈。赢了加分、输了扣分；迷宫每走一步扣一点，撞墙扣更多。</p>
-          <div class="mini">奖励设计会直接决定 AI 学会什么行为。</div>
-        </div>
-        <div class="concept">
-          <div class="glyph p">π</div>
-          <h3>策略 Policy</h3>
-          <p>“在某个状态下选哪个动作”的规则。学习的目标，就是找到一套长期奖励更高的策略。</p>
-          <div class="mini">策略可以写成 if-else，也可以是 Q 表或神经网络。</div>
-        </div>
-      </div>
-
-      <div class="formula-box">
-        <p class="label">Q-LEARNING 更新公式</p>
-        <code>Q(s, a) ← Q(s, a) + α [ r + γ · max Q(s′, a′) − Q(s, a) ]</code>
-        <div class="legend">
-          <span><b>Q(s,a)</b> = 状态 s 下做动作 a 的“价值”</span>
-          <span><b>α</b> = 学习率</span>
-          <span><b>γ</b> = 折扣因子（越远未来的奖励越不重要）</span>
-          <span><b>s′</b> = 动作后的下一个状态</span>
-        </div>
-      </div>
-      <p class="hint">
-        训练时用 ε-greedy 选动作：以概率 ε 随机“探索”新走法，否则选当前 Q 值最高的“利用”动作。
-        刚开始 ε 很大，敢乱走；随着训练逐渐变小，越来越相信已有经验。
-      </p>
-    </section>
-
-    <!-- ============ 03 ============ -->
-    <section class="sec" id="s3">
-      <div class="sec-head">
-        <h2><span class="sn">[03]</span>让机器人自己找路：Q-learning 小实验</h2>
-        <p class="sec-note">5×5 迷宫，S 起点，G 终点。<br>每走一步 -0.1，撞墙 -1，到终点 +10。</p>
-      </div>
-
-      <div class="world-grid">
-        <div class="panel">
-          <div class="panel-top">
-            <span class="panel-label">MAZE // 5×5</span>
-            <span class="badge">S 起点 · G 终点</span>
+        <div class="wb-right" aria-live="polite">
+          <div class="tcard base">
+            <div class="thead"><span>普通机翻 · 句子级</span><span class="tag">BASELINE</span></div>
+            <p class="trans" id="baseTrans"></p>
           </div>
-          <div class="world" id="world" role="img" aria-label="5×5 Q-learning 迷宫"></div>
-          <p class="hint">箭头 = 当前策略推荐的动作；格子亮度 = Q 值大小；绿色描边 = 贪心策略走出的路径。</p>
-        </div>
-
-        <div class="panel">
-          <div class="btnrow">
-            <button class="btn primary" id="train50">训练 50 局</button>
-            <button class="btn" id="train200">训练 200 局</button>
-            <button class="btn ghost" id="resetQ">重置</button>
+          <div class="tcard enh">
+            <div class="thead"><span>语境增强翻译</span><span class="tag">CONTEXT-AWARE</span></div>
+            <p class="trans" id="enhTrans"></p>
           </div>
-
-          <div class="qstats">
-            <div class="qstat"><span>已训练</span><b id="episodes">0</b></div>
-            <div class="qstat"><span>探索率 ε</span><b id="epsilon">1.00</b></div>
-            <div class="qstat"><span>最近 20 局成功率</span><b id="successRate">—</b></div>
-            <div class="qstat"><span>最近 20 局平均奖励</span><b id="avgReward">—</b></div>
-          </div>
-
-          <p class="path-line" id="policyPath">当前策略：还没有训练数据。</p>
-
-          <div class="chartbox">
-            <canvas id="chart" role="img" aria-label="Q-learning 每轮最近 20 局成功率曲线"></canvas>
-          </div>
-          <p class="hint">横轴 = 训练局数；纵轴 = 最近 20 局的到达终点比例。刚点击训练按钮时表格变化很快，这是正常的。</p>
-
-          <div class="q-legend">
-            <span><b>α</b> 0.2</span>
-            <span><b>γ</b> 0.9</span>
-            <span><b>ε</b> 1.00 → 0.05</span>
-            <span><b>Q 表</b> 25 格 × 4 动作</span>
+          <div class="why-box">
+            <h3>修复说明 / WHY</h3>
+            <ul class="why-list" id="whyList"></ul>
           </div>
         </div>
       </div>
-    </section>
+    </div>
+    <p class="after-note">
+      <b>怎么用：</b>点上方例句切换问题类型；例如选“指代”后，把上下文从“获奖者是艾玛”改成“获奖者是萨拉”，
+      再选“术语”例句，把术语表里的“服务器”改成“服务端”。右侧增强译文和修复说明会跟着变化。
+    </p>
+  </section>
 
-    <!-- ============ 04 ============ -->
-    <section class="sec" id="s4">
-      <div class="sec-head">
-        <h2><span class="sn">[04]</span>从棋盘到星际：游戏 AI 的里程碑</h2>
-        <p class="sec-note">“会搜索”曾经是主角，<br>后来“会学习”走到了舞台中央。</p>
+  <!-- ============ 03 ============ -->
+  <section class="section" id="s3">
+    <div class="section-head">
+      <h2><span class="n">[03]</span>解决它：五层语境增强流程</h2>
+      <p>把“翻译一句话”改成“翻译一段有上下文的文本”。</p>
+    </div>
+
+    <div class="pipeline">
+      <div class="pstep">
+        <div class="num">1</div>
+        <h3>收集语境</h3>
+        <p>明确领域、受众、前后文和专有名词，给模型足够的信息去做判断。</p>
+        <div class="mini">输入：场景说明 + 前文 / 后文</div>
+      </div>
+      <div class="pstep">
+        <div class="num">2</div>
+        <h3>语义消歧</h3>
+        <p>把代词、多义词和省略成分绑定到具体对象，必要时在译文里显式写出来。</p>
+        <div class="mini">例：she → Emma；bank → 河岸</div>
+      </div>
+      <div class="pstep">
+        <div class="num">3</div>
+        <h3>术语与记忆</h3>
+        <p>用术语表锁定译法，用翻译记忆保证同一篇文档里前后一致。</p>
+        <div class="mini">例：server = 服务器；Dr. = 博士</div>
+      </div>
+      <div class="pstep">
+        <div class="num">4</div>
+        <h3>风格约束</h3>
+        <p>告诉系统这是字幕、合同还是营销文案，让“译对”之外还能“译得像”。</p>
+        <div class="mini">字幕短句 / 正式书面 / 口语自然</div>
+      </div>
+      <div class="pstep">
+        <div class="num">5</div>
+        <h3>回译与校验</h3>
+        <p>回译、术语一致性检查、数字与否定关系核对，把不确定项标出来交给人。</p>
+        <div class="mini">自动初检 + 人工复核</div>
+      </div>
+    </div>
+
+    <p class="after-note">
+      <b>关键点：</b>这五层既可以放在 NMT / LLM 外面，作为后处理与约束；也可以作为模型的条件输入、候选重排或评测手段。
+      真正有价值的不是“更华丽的译文”，而是让错误可定位、可解释、可修正。
+    </p>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section class="section" id="s4">
+    <div class="section-head">
+      <h2><span class="n">[04]</span>最后一道关：人机协作清单</h2>
+      <p>机器能给出初稿，<br>但正式发布需要有人点头。</p>
+    </div>
+
+    <div class="check-grid">
+      <div class="check-card" id="checkList">
+        <label class="check-item"><input type="checkbox"><span>人名、机构名、品牌名前后一致</span></label>
+        <label class="check-item"><input type="checkbox"><span>代词和省略成分在上下文中能说清</span></label>
+        <label class="check-item"><input type="checkbox"><span>专业术语符合领域习惯（对照术语表）</span></label>
+        <label class="check-item"><input type="checkbox"><span>语气匹配受众：口语字幕 / 正式合同 / 营销文案</span></label>
+        <label class="check-item"><input type="checkbox"><span>数字、单位、日期和否定关系没有改变</span></label>
+        <label class="check-item"><input type="checkbox"><span>没有原文没有的“脑补”，也没有漏译</span></label>
       </div>
 
-      <div class="milestones">
-        <article class="milestone">
-          <div class="year">1997</div>
-          <h3>Deep Blue 击败国际象棋世界冠军</h3>
-          <p>深蓝依靠大规模并行搜索和专家设计的人工评估函数，战胜了卡斯帕罗夫。它算得极快，但并不是从零开始“学习”。</p>
-          <span class="tagline">关键词：搜索 + 人工评估</span>
-        </article>
-        <article class="milestone">
-          <div class="year">2013 / 2015</div>
-          <h3>DQN 学会玩 Atari</h3>
-          <p>Deep Q-Network 只把屏幕像素和游戏分数作为输入，就学会了多款 Atari 游戏。深度学习与 Q-learning 结合，开启了端到端游戏 AI 的热潮。</p>
-          <span class="tagline">关键词：像素输入 + 深度强化学习</span>
-        </article>
-        <article class="milestone">
-          <div class="year">2016</div>
-          <h3>AlphaGo 战胜李世石</h3>
-          <p>策略网络、价值网络与蒙特卡洛树搜索结合，并加入自我对弈训练。围棋局面太多，单靠穷举做不到，神经网络负责提供“直觉”。</p>
-          <span class="tagline">关键词：神经网络 + 搜索 + 自我对弈</span>
-        </article>
-        <article class="milestone">
-          <div class="year">2017</div>
-          <h3>AlphaGo Zero 与 AlphaZero</h3>
-          <p>AlphaGo Zero 不再使用人类棋谱，从随机自我对弈开始学习；AlphaZero 只给规则，就在围棋、国际象棋和将棋中都达到了超人水平，论文称 24 小时内完成。</p>
-          <span class="tagline">关键词：从规则出发，自我对弈</span>
-        </article>
-        <article class="milestone wide">
-          <div class="year">2020s → 现在</div>
-          <h3>越来越复杂的游戏世界</h3>
-          <p>研究扩展到了 3D 游戏、开放世界、多智能体协作与实时策略游戏。难点从“知道规则”变成“从像素/长程目标里学习”，以及如何让 AI 稳定、安全地泛化。</p>
-          <span class="tagline">关键词：长程规划、稀疏奖励、通用智能体</span>
-        </article>
-      </div>
-    </section>
-
-    <!-- ============ 05 ============ -->
-    <section class="sec" id="s5">
-      <div class="sec-head">
-        <h2><span class="sn">[05]</span>三种策略，一张表看懂</h2>
-        <p class="sec-note">它们不是互相替代的关系，<br>现代系统经常把搜索和学习组合起来。</p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="cmp">
-          <thead>
-            <tr><th>方法</th><th>怎么决定下一步</th><th>需要什么</th><th>优势</th><th>局限</th><th>本页例子</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>规则 / 脚本</td><td>人写好 if-else 规则</td><td>人类经验</td><td>快、可解释、可控</td><td>不会自己进步</td><td>简单 NPC、固定开局</td></tr>
-            <tr><td>搜索</td><td>往后模拟，比较结果</td><td>规则 + 评估函数</td><td>小状态空间可以算到底</td><td>大游戏算不完</td><td>[01] 三子棋极小极大 AI</td></tr>
-            <tr><td>学习</td><td>根据奖励更新 Q 值或网络</td><td>奖励 + 对局经验</td><td>能从试错中改进策略</td><td>要训练、可能不稳定</td><td>[03] 迷宫 Q-learning 机器人</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="research">
-        <div>
-          <h3>研究小结</h3>
-          <ul class="note-list">
-            <li><b>游戏是策略学习的理想试验场：</b>规则明确、反馈快、可以无限重来，适合验证“怎么做出更好的决定”。</li>
-            <li><b>搜索和学习不是对立的：</b>三子棋靠搜索就能最强，围棋需要神经网络缩小搜索范围；AlphaZero 把“直觉”和“推演”结合了起来。</li>
-            <li><b>强化学习的核心是奖励：</b>它不是背答案，而是通过奖励信号调整每个动作的价值；奖励给错，AI 会学出意想不到的行为。</li>
-            <li><b>本页的边界：</b>页面里的两个 AI 都很小：一个是可穷举的搜索，一个是表格型 Q-learning。现代系统规模大得多，但基本思想从这里出发。</li>
-          </ul>
+      <div>
+        <div class="score-card">
+          <h3>自检完成度</h3>
+          <div class="score-big"><span id="scoreNum">0</span><small>/ 6</small></div>
+          <div class="progress"><i id="scoreBar"></i></div>
+          <p class="score-status" id="scoreStatus">先逐项核对，别让“看起来通顺”蒙混过关。</p>
         </div>
-        <div>
-          <h3>参考资料</h3>
-          <ol class="refs">
-            <li>Sutton, R. S. &amp; Barto, A. G. (2018). <i>Reinforcement Learning: An Introduction</i> (2nd ed.). <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener">在线版</a></li>
-            <li>Watkins, C. J. C. H. &amp; Dayan, P. (1992). Q-learning. <i>Machine Learning</i>, 8, 279–292. <a href="https://doi.org/10.1007/BF00992698" target="_blank" rel="noopener">doi</a></li>
-            <li>Silver, D. et al. (2016). Mastering the game of Go with deep neural networks and tree search. <i>Nature</i>, 529, 484–489. <a href="https://doi.org/10.1038/nature16961" target="_blank" rel="noopener">doi</a></li>
-            <li>Silver, D. et al. (2017). Mastering the game of Go without human knowledge. <i>Nature</i>, 550, 354–359. <a href="https://doi.org/10.1038/nature24270" target="_blank" rel="noopener">doi</a></li>
-            <li>Silver, D. et al. (2017). Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm. <a href="https://arxiv.org/abs/1712.01815" target="_blank" rel="noopener">arXiv:1712.01815</a></li>
-            <li>Mnih, V. et al. (2015). Human-level control through deep reinforcement learning. <i>Nature</i>, 518, 529–533. <a href="https://doi.org/10.1038/nature14236" target="_blank" rel="noopener">doi</a></li>
-          </ol>
-        </div>
+
+        <h3 class="human-title">什么时候必须人审</h3>
+        <ul class="human-list">
+          <li>合同、医疗、金融、法律：错一个字可能就是责任。</li>
+          <li>品牌名、标语、字幕：语气和节奏机器很难替你拍板。</li>
+          <li>低资源语言或新领域：先确认术语和专名，再谈润色。</li>
+          <li>任何“看起来哪里不对”的地方：回译、对比原文，或换一个模型再看。</li>
+        </ul>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <footer>
-      <span><b>AI 游戏 · 策略学习实验室</b> · 选题 33</span>
-      <span>单文件静态页 · 浏览器本地计算 · 可直接部署到 GitHub Pages</span>
-    </footer>
+  <!-- ============ 05 ============ -->
+  <section class="section" id="s5">
+    <div class="section-head">
+      <h2><span class="n">[05]</span>结论：增强不是魔法，但能把问题说清</h2>
+      <p>从“能翻”到“可信”，<br>中间差的是语境、约束和检查。</p>
+    </div>
 
-  </main>
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead>
+          <tr><th>方案</th><th>擅长</th><th>短板</th><th>适合场景</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>纯句子机翻</td>
+            <td>速度快、成本低，常见句子上手即用</td>
+            <td>看不到跨句上下文，指代和术语容易飘</td>
+            <td>浏览、检索、初稿</td>
+          </tr>
+          <tr>
+            <td>文档级 / 上下文增强</td>
+            <td>能结合前后文处理指代、多义和风格</td>
+            <td>需要提供可靠上下文，长文档成本更高</td>
+            <td>文章、报告、字幕、连载内容</td>
+          </tr>
+          <tr>
+            <td>增强流程 + 人审</td>
+            <td>术语一致、风格可控、错误可定位</td>
+            <td>流程更重，不能保证零错误</td>
+            <td>合同、医疗、出版、品牌文案</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bottom-grid">
+      <div>
+        <h3 class="side-title">研究小结</h3>
+        <ul class="take-list">
+          <li><b>机翻的很多错误不是“词不认识”，而是“缺语境”。</b>只看当前句，代词、多义词和习语就只能靠猜。</li>
+          <li><b>解决思路是把语境和约束显式化：</b>告诉系统前后文、术语表、领域和受众，再做候选重排、回译与一致性检查。</li>
+          <li><b>回译能抓出一部分问题，但不是证明正确的万能药。</b>它和人工复核一样，是用来缩小检查范围的工具。</li>
+          <li><b>目标不是“零错误”，而是让错误可见、可解释、可修复。</b>高风险文本必须保留人工审校。</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="side-title">参考资料</h3>
+        <ol class="refs">
+          <li>Müller, M., Rios, A., Voita, E., &amp; Sennrich, R. (2018). <i>A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation</i>. <a href="https://arxiv.org/abs/1810.02268" target="_blank" rel="noopener">arXiv:1810.02268</a></li>
+          <li><i>A survey of context in neural machine translation and its evaluation</i>. Natural Language Processing. <a href="https://www.cambridge.org/core/journals/natural-language-processing/article/survey-of-context-in-neural-machine-translation-and-its-evaluation/875C3E2DEAAB8845A0F05988D5A18B55" target="_blank" rel="noopener">Cambridge Core</a></li>
+          <li>Vaswani, A. et al. (2017). <i>Attention Is All You Need</i>. <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">arXiv:1706.03762</a></li>
+          <li>Koehn, P. (2020). <i>Neural Machine Translation</i>. Cambridge University Press.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>译研室 · 机器翻译与语境</b></span>
+    <span>单文件静态页 · 浏览器本地计算 · 规则演示不调用在线模型</span>
+  </footer>
 </div>
 
 <script id="core">
 /* =========================================================
-   纯逻辑内核：三子棋极小极大 + 表格型 Q-learning
-   不依赖 DOM，可在 Node 中单独测试
+   内置例句与规则演示数据。纯逻辑，不依赖 DOM，可在 Node 中测试。
+   注意：这是教学用的规则模拟，不是通用机器翻译模型。
    ========================================================= */
 (function (root) {
   'use strict';
 
-  /* ---------- Tic-Tac-Toe ---------- */
-  var LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  var CELL_NAMES = ['左上','上中','右上','左中','中心','右中','左下','下中','右下'];
-
-  function winner(board) {
-    for (var i = 0; i < LINES.length; i++) {
-      var a = LINES[i][0], b = LINES[i][1], c = LINES[i][2];
-      if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+  function hasAny(text, words) {
+    var s = String(text || '').toLowerCase();
+    for (var i = 0; i < words.length; i++) {
+      if (s.indexOf(words[i].toLowerCase()) !== -1) return true;
     }
-    return null;
+    return false;
   }
 
-  function isFull(board) {
-    for (var i = 0; i < 9; i++) if (!board[i]) return false;
-    return true;
-  }
+  var STYLES = { general: '通用', subtitle: '口语字幕', formal: '专业正式' };
+  var DIRECTIONS = ['en2zh', 'zh2en'];
 
-  function winLine(board) {
-    for (var i = 0; i < LINES.length; i++) {
-      var a = LINES[i][0], b = LINES[i][1], c = LINES[i][2];
-      if (board[a] && board[a] === board[b] && board[a] === board[c]) return LINES[i];
-    }
-    return null;
-  }
-
-  /* 返回 AI（O）视角的分数；O 尽量大，X 尽量小 */
-  function minimax(board, turn, ai, human, depth, memo) {
-    var key = board.map(function (x) { return x || '.'; }).join('') + turn;
-    if (memo && memo.has(key)) return memo.get(key);
-
-    var w = winner(board);
-    if (w) {
-      var val = w === ai ? 10 - depth : depth - 10;
-      if (memo) memo.set(key, val);
-      return val;
-    }
-    if (isFull(board)) {
-      if (memo) memo.set(key, 0);
-      return 0;
-    }
-
-    var maximizing = turn === ai;
-    var best = maximizing ? -Infinity : Infinity;
-    for (var i = 0; i < 9; i++) {
-      if (board[i]) continue;
-      board[i] = turn;
-      var v = minimax(board, maximizing ? human : ai, ai, human, depth + 1, memo);
-      board[i] = null;
-      if (maximizing) { if (v > best) best = v; }
-      else { if (v < best) best = v; }
-    }
-    if (memo) memo.set(key, best);
-    return best;
-  }
-
-  function scoreBoard(board, ai, human) {
-    ai = ai || 'O'; human = human || 'X';
-    var b = board.slice();
-    var memo = new Map();
-    var scores = {};
-    for (var i = 0; i < 9; i++) {
-      if (b[i]) continue;
-      b[i] = ai;
-      scores[i] = minimax(b, human, ai, human, 1, memo);
-      b[i] = null;
-    }
-    return scores;
-  }
-
-  function chooseAIMove(board, difficulty, rng) {
-    difficulty = difficulty || 'hard';
-    rng = rng || Math.random;
-    var empty = [];
-    for (var i = 0; i < 9; i++) if (!board[i]) empty.push(i);
-    if (!empty.length) return null;
-
-    var scores = null;
-    if (difficulty === 'hard' || difficulty === 'normal') scores = scoreBoard(board);
-
-    function pickBest() {
-      var best = -Infinity;
-      for (var k = 0; k < 9; k++) {
-        if (!board[k] && scores && scores[k] > best) best = scores[k];
+  var SCENARIOS = {
+    en2zh: [
+      {
+        id: 'polysemy', label: '多义词', issue: '一词多义',
+        source: 'The bank of the river was steep.',
+        baseline: '河的银行很陡。',
+        defaultContext: '描述河岸地形；river = 河',
+        defaultGlossary: 'bank = 河岸',
+        render: function () { return '河岸很陡。'; },
+        why: function () {
+          return [
+            'river 提示 bank 在这里是“河岸”，不是“银行”。',
+            '先把多义词放回语境，再决定中文措辞。'
+          ];
+        }
+      },
+      {
+        id: 'pronoun', label: '指代', issue: '指代不明',
+        source: 'Sarah told Emma that she had won the prize.',
+        baseline: '萨拉告诉艾玛她赢了奖。',
+        defaultContext: '获奖者是艾玛。',
+        defaultGlossary: '',
+        render: function (ctx) {
+          var emma = hasAny(ctx, ['艾玛', 'emma']);
+          var sarah = hasAny(ctx, ['萨拉', 'sarah']);
+          if (emma && sarah) return '萨拉告诉艾玛：艾玛赢了奖（上下文同时提到两人，仍需确认）。';
+          if (sarah) return '萨拉告诉艾玛：萨拉赢了奖。';
+          if (emma) return '萨拉告诉艾玛：艾玛赢了奖。';
+          return '萨拉告诉艾玛：她（指代待确认）赢了奖。';
+        },
+        why: function (ctx) {
+          var emma = hasAny(ctx, ['艾玛', 'emma']);
+          var sarah = hasAny(ctx, ['萨拉', 'sarah']);
+          if (emma && sarah) return ['上下文同时提到艾玛和萨拉，代词仍有歧义。', '把问题显式标出来，比假装确定更安全。'];
+          if (sarah) return ['上下文说获奖者是萨拉 → she 绑定为 Sarah。', '把代词展开成具体人名，读者不用猜。'];
+          if (emma) return ['上下文说获奖者是艾玛 → she 绑定为 Emma。', '把代词展开成具体人名，读者不用猜。'];
+          return ['上下文没有说明获奖者，she 无法确定。', '这里宁可标“待确认”，也不要替读者乱猜。'];
+        }
+      },
+      {
+        id: 'idiom', label: '习语', issue: '习语与文化',
+        source: "It's raining cats and dogs.",
+        baseline: '正在下猫和狗。',
+        defaultContext: '日常对话；外面正在下暴雨',
+        defaultGlossary: 'cats and dogs = 倾盆大雨',
+        render: function (ctx, gloss, style) {
+          return style === 'subtitle' ? '雨下得跟瓢泼似的。' : '正下着倾盆大雨。';
+        },
+        why: function () {
+          return [
+            'cats and dogs 是英语习语，不能按字面译成“猫和狗”。',
+            '用中文里同功能的天气表达还原意思。'
+          ];
+        }
+      },
+      {
+        id: 'technical', label: '技术术语', issue: '术语与语域',
+        source: 'The server is down. Please check the logs.',
+        baseline: '服务器是下。请检查日志。',
+        defaultContext: 'IT 运维；服务出现故障',
+        defaultGlossary: 'server = 服务器',
+        render: function (ctx, gloss, style) {
+          var server = hasAny(gloss, ['服务端']) ? '服务端' : '服务器';
+          return style === 'subtitle'
+            ? server + '宕机了，快查日志。'
+            : server + '宕机了，请检查日志。';
+        },
+        why: function (ctx, gloss) {
+          var server = hasAny(gloss, ['服务端']) ? '服务端' : '服务器';
+          return [
+            '“down” 在 IT 语境里是“宕机”，不是“向下”。',
+            '术语表把 server 固定为“' + server + '”，避免同文异译。'
+          ];
+        }
+      },
+      {
+        id: 'medical', label: '医学语体', issue: '专业语体',
+        source: 'The patient presented with a fever and a rash.',
+        baseline: '病人呈现了发烧和皮疹。',
+        defaultContext: '医学病历；正式书面语',
+        defaultGlossary: 'patient = 患者；fever = 发热',
+        render: function (ctx, gloss, style) {
+          return style === 'formal' ? '患者出现发热和皮疹。' : '患者出现发烧和皮疹。';
+        },
+        why: function () {
+          return [
+            '“presented with” 在病历中通常译成“出现 / 表现为”。',
+            '“患者 / 发热”比“病人 / 发烧”更符合正式医学语体。'
+          ];
+        }
+      },
+      {
+        id: 'subtitle', label: '口语字幕', issue: '口语与风格',
+        source: "I can't believe you did that!",
+        baseline: '我不能相信你做了那个！',
+        defaultContext: '口语对话；带惊讶和责怪',
+        defaultGlossary: '',
+        render: function (ctx, gloss, style) {
+          return style === 'formal' ? '我无法相信你竟做出这种事。' : '真不敢相信你居然这么做了！';
+        },
+        why: function () {
+          return [
+            '直译保留了英语语序和“那个”，中文读起来像翻译腔。',
+            '按口语压缩，并保留感叹语气。'
+          ];
+        }
+      },
+      {
+        id: 'cultural', label: '文化表达', issue: '文化典故',
+        source: 'Break a leg!',
+        baseline: '断条腿！',
+        defaultContext: '演出前，对即将登台的演员说',
+        defaultGlossary: 'break a leg = 祝你演出成功',
+        render: function () { return '祝你演出成功！'; },
+        why: function () {
+          return [
+            '“Break a leg” 是演出前的祝福语，不是字面意思。',
+            '换成中文里同功能的祝福。'
+          ];
+        }
+      },
+      {
+        id: 'wordorder', label: '语序', issue: '语序与自然度',
+        source: 'The app crashed when I clicked the button.',
+        baseline: '应用崩溃了，当我点击按钮时。',
+        defaultContext: '产品反馈；描述一次操作',
+        defaultGlossary: '',
+        render: function (ctx, gloss, style) {
+          return style === 'subtitle' ? '我一按按钮，应用就崩了。' : '我点击按钮时，应用崩溃了。';
+        },
+        why: function () {
+          return [
+            '中文习惯先说时间 / 条件，再说结果。',
+            '把 when 从句移到前面，句子更自然。'
+          ];
+        }
+      },
+      {
+        id: 'consistency', label: '称谓一致', issue: '篇章不一致',
+        source: 'Dr. Chen is a professor. She leads the lab.',
+        baseline: '陈医生是教授。她领导实验室。',
+        defaultContext: '学术语境；介绍一位教授',
+        defaultGlossary: 'Dr. = 博士',
+        render: function () { return '陈博士是教授。她领导实验室。'; },
+        why: function () {
+          return [
+            '“professor” 说明这是学术语境，Dr. 应译成“博士”，不是“医生”。',
+            '同一称谓在全篇保持一致。'
+          ];
+        }
       }
-      var cands = empty.filter(function (i) { return scores[i] === best; });
-      return cands[Math.floor(rng() * cands.length)];
-    }
+    ],
 
-    var index, mode;
-    if (difficulty === 'easy') {
-      index = empty[Math.floor(rng() * empty.length)];
-      mode = 'random';
-    } else if (difficulty === 'normal' && rng() < 0.55) {
-      index = empty[Math.floor(rng() * empty.length)];
-      mode = 'random';
-    } else {
-      index = pickBest();
-      mode = 'best';
-    }
+    zh2en: [
+      {
+        id: 'zh_pronoun', label: '指代', issue: '指代不明',
+        source: '小明把书给了小红，因为他明天要考试。',
+        baseline: 'Xiaoming gave the book to Xiaohong because he has an exam tomorrow.',
+        defaultContext: '明天要考试的是小明。',
+        defaultGlossary: '',
+        render: function (ctx) {
+          var xm = hasAny(ctx, ['小明', 'xiaoming']);
+          var xh = hasAny(ctx, ['小红', 'xiaohong']);
+          if (xm && xh) return 'Xiaoming gave the book to Xiaohong because Xiaoming has an exam tomorrow (the referent of “他” still needs confirmation).';
+          if (xm) return 'Xiaoming gave the book to Xiaohong because Xiaoming has an exam tomorrow.';
+          if (xh) return 'Xiaoming gave the book to Xiaohong because Xiaohong has an exam tomorrow.';
+          return 'Xiaoming gave the book to Xiaohong because he/she (referent unclear) has an exam tomorrow.';
+        },
+        why: function (ctx) {
+          var xm = hasAny(ctx, ['小明', 'xiaoming']);
+          var xh = hasAny(ctx, ['小红', 'xiaohong']);
+          if (xm && xh) return ['上下文同时提到小明和小红，“他”仍然有歧义。', '在英文里标明指代待确认，宁可显式也不要含糊。'];
+          if (xm) return ['上下文说明明天考试的是小明 → “他”指 Xiaoming。', '英文如果继续写 he，可能被理解成另一个人，所以直接写名字。'];
+          if (xh) return ['上下文说明明天考试的是小红 → “他”指 Xiaohong。', '把代词展开成具体人名，避免英文读者猜错。'];
+          return ['上下文没有说明谁要考试，代词无法确定。', '先标“referent unclear”，等待补充信息。'];
+        }
+      },
+      {
+        id: 'zh_idiom', label: '习语', issue: '习语与意译',
+        source: '他说话总是拐弯抹角。',
+        baseline: 'He speaks always turning corners.',
+        defaultContext: '日常对话；形容说话不直接',
+        defaultGlossary: '拐弯抹角 = beat around the bush',
+        render: function () { return 'He always beats around the bush.'; },
+        why: function () {
+          return [
+            '“拐弯抹角”不能按字面直译成 turning corners。',
+            '英文里有现成的同义习语 beat around the bush。'
+          ];
+        }
+      },
+      {
+        id: 'zh_modal', label: '委婉语气', issue: '语气与礼貌',
+        source: '这个方案还有待商榷。',
+        baseline: 'This plan still has to be discussed.',
+        defaultContext: '商务邮件；委婉保留意见',
+        defaultGlossary: '有待商榷 = open to discussion',
+        render: function (ctx, gloss, style) {
+          return style === 'formal'
+            ? 'This proposal remains open to further discussion.'
+            : 'This proposal is still open to discussion.';
+        },
+        why: function () {
+          return [
+            '“has to be discussed” 听起来像被迫讨论，语气太硬。',
+            '用 “open to discussion / further discussion” 保留中文的委婉。'
+          ];
+        }
+      },
+      {
+        id: 'zh_term', label: '术语', issue: '领域术语',
+        source: '请确认一下交付周期。',
+        baseline: 'Please confirm the delivery cycle.',
+        defaultContext: '外贸 / 项目邮件；交付周期指时间安排',
+        defaultGlossary: '交付周期 = delivery timeline',
+        render: function (ctx, gloss) {
+          return hasAny(gloss, ['timeline'])
+            ? 'Please confirm the delivery timeline.'
+            : 'Please confirm the delivery schedule.';
+        },
+        why: function (ctx, gloss) {
+          if (hasAny(gloss, ['timeline'])) {
+            return [
+              '“delivery cycle” 容易让人以为是循环 / 周期；该语境指项目时间安排。',
+              '术语表把“交付周期”固定为 delivery timeline。'
+            ];
+          }
+          return [
+            '术语表暂时没有写 timeline，所以用 schedule 兜底。',
+            '填上 delivery timeline 会更符合项目语境。'
+          ];
+        }
+      },
+      {
+        id: 'zh_culture', label: '客套话', issue: '交际套语',
+        source: '这是小意思，不用客气。',
+        baseline: 'This is a small meaning, no need to be polite.',
+        defaultContext: '朋友之间客套，回应对方道谢',
+        defaultGlossary: '小意思 = no big deal',
+        render: function () { return "It's no big deal—don't mention it."; },
+        why: function () {
+          return [
+            '“小意思”是客套话，不是 small meaning。',
+            '用英文里同功能的社交表达，保留轻松语气。'
+          ];
+        }
+      }
+    ]
+  };
 
-    return {
-      index: index,
-      label: CELL_NAMES[index],
-      scores: scores,
-      mode: mode,
-      difficulty: difficulty
-    };
+  function getScenario(dir, id) {
+    var list = SCENARIOS[dir] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return list[0] || null;
   }
 
-  root.AICore = {
-    TicTacToe: {
-      LINES: LINES,
-      CELL_NAMES: CELL_NAMES,
-      winner: winner,
-      isFull: isFull,
-      winLine: winLine,
-      scoreBoard: scoreBoard,
-      chooseAIMove: chooseAIMove
-    },
-
-    QLearning: (function () {
-      var N = 5;
-      var WALLS = [[1,1],[1,2],[3,1],[3,2]];
-      var WALL_SET = new Set(WALLS.map(function (p) { return p[1] * N + p[0]; }));
-      var START = { x: 4, y: 4 };
-      var GOAL = { x: 0, y: 0 };
-      var START_INDEX = START.y * N + START.x;
-      var GOAL_INDEX = GOAL.y * N + GOAL.x;
-      var ACTIONS = [
-        { dx: 0, dy: -1, arrow: '↑' },
-        { dx: 0, dy: 1,  arrow: '↓' },
-        { dx: -1, dy: 0, arrow: '←' },
-        { dx: 1, dy: 0,  arrow: '→' }
-      ];
-
-      function pos(i) { return { x: i % N, y: Math.floor(i / N) }; }
-      function idx(x, y) { return y * N + x; }
-
-      function create(opts) {
-        opts = opts || {};
-        var alpha = opts.alpha == null ? 0.2 : opts.alpha;
-        var gamma = opts.gamma == null ? 0.9 : opts.gamma;
-        var minEps = opts.minEps == null ? 0.05 : opts.minEps;
-        var decay = opts.decay == null ? 0.98 : opts.decay;
-        var epsilon = opts.epsilon == null ? 1.0 : opts.epsilon;
-        var rng = opts.rng || Math.random;
-
-        var episodes = 0;
-        var results = [];
-        var Q = [];
-        for (var i = 0; i < N * N; i++) Q.push([0, 0, 0, 0]);
-
-        function step(s, a) {
-          var p = pos(s), act = ACTIONS[a];
-          var nx = p.x + act.dx, ny = p.y + act.dy;
-          if (nx < 0 || nx >= N || ny < 0 || ny >= N) {
-            return { next: s, reward: -1, done: false };
-          }
-          var ni = idx(nx, ny);
-          if (WALL_SET.has(ni)) {
-            return { next: s, reward: -1, done: false };
-          }
-          if (ni === GOAL_INDEX) {
-            return { next: ni, reward: 10, done: true };
-          }
-          return { next: ni, reward: -0.1, done: false };
-        }
-
-        function runEpisode(maxSteps) {
-          maxSteps = maxSteps || 60;
-          var s = START_INDEX, total = 0, steps = 0, path = [s];
-          for (var t = 0; t < maxSteps; t++) {
-            var a;
-            if (rng() < epsilon) {
-              a = Math.floor(rng() * 4);
-            } else {
-              a = 0;
-              for (var k = 1; k < 4; k++) if (Q[s][k] > Q[s][a]) a = k;
-            }
-            var tr = step(s, a);
-            var target = tr.reward + (tr.done ? 0 : gamma * Math.max.apply(null, Q[tr.next]));
-            Q[s][a] += alpha * (target - Q[s][a]);
-            s = tr.next;
-            total += tr.reward;
-            steps++;
-            path.push(s);
-            if (tr.done) break;
-          }
-          var success = s === GOAL_INDEX;
-          episodes++;
-          results.push({ success: success, steps: steps, reward: total });
-          epsilon = Math.max(minEps, epsilon * decay);
-          return { success: success, steps: steps, reward: total, path: path };
-        }
-
-        function train(n) {
-          var out = [];
-          for (var i = 0; i < n; i++) out.push(runEpisode());
-          return out;
-        }
-
-        function policy(s) {
-          var a = 0;
-          for (var k = 1; k < 4; k++) if (Q[s][k] > Q[s][a]) a = k;
-          return a;
-        }
-
-        function values() {
-          return Q.map(function (row) { return Math.max.apply(null, row); });
-        }
-
-        function bestPath(maxSteps) {
-          maxSteps = maxSteps || 60;
-          var s = START_INDEX, path = [s], seen = new Set([s]);
-          for (var t = 0; t < maxSteps; t++) {
-            if (s === GOAL_INDEX) break;
-            var a = policy(s), act = ACTIONS[a], p = pos(s);
-            var nx = p.x + act.dx, ny = p.y + act.dy;
-            if (nx < 0 || nx >= N || ny < 0 || ny >= N) break;
-            var ni = idx(nx, ny);
-            if (seen.has(ni) || WALL_SET.has(ni)) break;
-            s = ni;
-            path.push(s);
-            seen.add(s);
-          }
-          return { path: path, reached: path[path.length - 1] === GOAL_INDEX };
-        }
-
-        return {
-          alpha: alpha, gamma: gamma, rng: rng,
-          START_INDEX: START_INDEX, GOAL_INDEX: GOAL_INDEX,
-          WALL_SET: WALL_SET, N: N, ACTIONS: ACTIONS,
-          Q: Q, results: results,
-          runEpisode: runEpisode, train: train, policy: policy,
-          values: values, bestPath: bestPath,
-          get epsilon() { return epsilon; },
-          set epsilon(v) { epsilon = v; },
-          get episodes() { return episodes; }
-        };
-      }
-
-      return {
-        N: N, WALLS: WALLS, START_INDEX: START_INDEX, GOAL_INDEX: GOAL_INDEX,
-        WALL_SET: WALL_SET, ACTIONS: ACTIONS, create: create
-      };
-    })()
+  root.MTLab = {
+    DIRECTIONS: DIRECTIONS,
+    STYLES: STYLES,
+    SCENARIOS: SCENARIOS,
+    getScenario: getScenario
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
@@ -880,342 +936,134 @@ footer b{color:var(--muted); font-weight:500}
 (function () {
   'use strict';
 
-  var Core = window.AICore;
+  var MT = window.MTLab;
   var $ = function (id) { return document.getElementById(id); };
-  var TTT = Core.TicTacToe;
-  var QL = Core.QLearning;
+  var state = { dir: 'en2zh', id: 'pronoun' };
 
-  /* =========================================================
-     01 · 三子棋
-     ========================================================= */
-  var cells = [];
-  var aiTimer = null;
-  var game = {
-    board: [null, null, null, null, null, null, null, null, null],
-    turn: 'X', over: false, thinking: false,
-    difficulty: 'hard', aiEval: null, win: null
-  };
+  function listFor(dir) { return MT.SCENARIOS[dir] || []; }
+  function currentScenario() { return MT.getScenario(state.dir, state.id); }
 
-  function setStatus(text, cls) {
-    var el = $('status');
-    el.textContent = text;
-    el.className = 'status-box' + (cls ? ' ' + cls : '');
-  }
-
-  function fmtScore(v) {
-    return (v > 0 ? '+' : '') + v;
-  }
-
-  function renderEval(res) {
-    var el = $('aiEval');
-    if (!res) {
-      el.innerHTML = '<span class="muted">还没有落子。</span>';
-      return;
-    }
-    if (!res.scores) {
-      el.innerHTML = '<span class="muted">新手模式：随机选了「' + res.label + '」。</span>';
-      return;
-    }
-    var entries = Object.keys(res.scores).map(function (k) {
-      return [Number(k), res.scores[k]];
-    }).sort(function (a, b) {
-      return b[1] - a[1] || a[0] - b[0];
+  function updateDirTabs() {
+    Array.prototype.forEach.call($('dirTabs').children, function (b) {
+      var on = b.dataset.dir === state.dir;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    var head = res.mode === 'random'
-      ? '<span class="muted">本回合随机落子；O 视角候选分：</span>'
-      : '<span class="muted">AI 落子：' + res.label + '；O 视角候选分：</span>';
-    el.innerHTML = head + entries.slice(0, 5).map(function (e) {
-      return '<span class="eval-chip">' + TTT.CELL_NAMES[e[0]] + '<b>' + fmtScore(e[1]) + '</b></span>';
-    }).join('');
   }
 
-  function renderBoard() {
-    for (var i = 0; i < 9; i++) {
-      var v = game.board[i];
-      var el = cells[i];
-      el.textContent = v || '';
-      var cls = 'cell';
-      if (v) cls += ' ' + v.toLowerCase();
-      if (game.win && game.win.indexOf(i) !== -1) cls += ' win';
-      el.className = cls;
-      el.disabled = game.over || !!v || game.thinking || game.turn !== 'X';
-      el.setAttribute('aria-label', '第 ' + (i + 1) + ' 格' + (v ? '：' + v : '：空'));
-    }
-    renderEval(game.aiEval);
+  function markTabs() {
+    Array.prototype.forEach.call($('wbTabs').children, function (b) {
+      var on = b.dataset.id === state.id;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
   }
 
-  function checkEnd() {
-    var w = TTT.winner(game.board);
-    if (w) {
-      game.over = true;
-      game.win = TTT.winLine(game.board);
-      if (w === 'X') setStatus('你赢了！', 'win');
-      else setStatus('AI 赢了。', 'lose');
-      return true;
-    }
-    if (TTT.isFull(game.board)) {
-      game.over = true;
-      game.win = null;
-      setStatus('平局。', 'draw');
-      return true;
-    }
-    return false;
-  }
-
-  function aiMove() {
-    aiTimer = null;
-    if (game.over) return;
-    var res = TTT.chooseAIMove(game.board, game.difficulty);
-    game.thinking = false;
-    if (!res) {
-      checkEnd();
-      renderBoard();
-      return;
-    }
-    game.aiEval = res;
-    game.board[res.index] = 'O';
-    game.turn = 'X';
-    if (checkEnd()) {
-      renderBoard();
-      return;
-    }
-    setStatus('你的回合（X）');
-    renderBoard();
-  }
-
-  function onCellClick(i) {
-    if (game.over || game.thinking || game.turn !== 'X' || game.board[i]) return;
-    game.board[i] = 'X';
-    game.aiEval = null;
-    if (checkEnd()) {
-      renderBoard();
-      return;
-    }
-    game.turn = 'O';
-    game.thinking = true;
-    setStatus('AI 思考中…', 'think');
-    renderBoard();
-    aiTimer = setTimeout(aiMove, 450);
-  }
-
-  function resetGame() {
-    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
-    game = {
-      board: [null, null, null, null, null, null, null, null, null],
-      turn: 'X', over: false, thinking: false,
-      difficulty: $('difficulty').value, aiEval: null, win: null
-    };
-    setStatus('你的回合（X）');
-    renderBoard();
-  }
-
-  function buildBoard() {
-    var boardEl = $('board');
-    boardEl.innerHTML = '';
-    cells = [];
-    for (var i = 0; i < 9; i++) {
+  function buildTabs() {
+    var wrap = $('wbTabs');
+    wrap.innerHTML = '';
+    listFor(state.dir).forEach(function (sc) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cell';
-      b.dataset.i = String(i);
-      b.addEventListener('click', function () {
-        onCellClick(Number(this.dataset.i));
-      });
-      boardEl.appendChild(b);
-      cells.push(b);
-    }
-  }
-
-  /* =========================================================
-     03 · Q-learning 迷宫
-     ========================================================= */
-  var world = QL.create();
-  var wcells = [];
-
-  function buildWorld() {
-    var el = $('world');
-    el.innerHTML = '';
-    wcells = [];
-    for (var i = 0; i < 25; i++) {
-      var cell = document.createElement('div');
-      cell.className = 'wcell';
-      var tag = document.createElement('span');
-      tag.className = 'wtag';
-      var arrow = document.createElement('span');
-      arrow.className = 'warrow';
-      var val = document.createElement('span');
-      val.className = 'wval';
-      cell.appendChild(tag);
-      cell.appendChild(arrow);
-      cell.appendChild(val);
-      el.appendChild(cell);
-      wcells.push({ el: cell, tag: tag, arrow: arrow, val: val });
-    }
-  }
-
-  function renderWorld() {
-    var vals = world.values();
-    var min = Infinity, max = -Infinity;
-    for (var i = 0; i < 25; i++) {
-      if (world.WALL_SET.has(i)) continue;
-      if (vals[i] < min) min = vals[i];
-      if (vals[i] > max) max = vals[i];
-    }
-    if (!isFinite(min)) { min = 0; max = 1; }
-    var span = Math.max(1e-9, max - min);
-    var bp = world.bestPath(60);
-    var pathSet = new Set(bp.path);
-
-    for (i = 0; i < 25; i++) {
-      var w = wcells[i];
-      var isWall = world.WALL_SET.has(i);
-      var cls = 'wcell';
-      if (isWall) cls += ' wall';
-      if (i === world.START_INDEX) cls += ' start';
-      if (i === world.GOAL_INDEX) cls += ' goal';
-      if (pathSet.has(i)) cls += ' onpath';
-      w.el.className = cls;
-
-      if (isWall) {
-        w.tag.textContent = '#';
-        w.arrow.textContent = '';
-        w.val.textContent = '';
-        w.el.style.setProperty('--heat', '0');
-        continue;
-      }
-
-      var norm = (vals[i] - min) / span;
-      w.el.style.setProperty('--heat', (0.06 + 0.42 * norm).toFixed(3));
-      if (i === world.GOAL_INDEX) {
-        w.tag.textContent = 'G';
-        w.arrow.textContent = '★';
-      } else {
-        w.tag.textContent = i === world.START_INDEX ? 'S' : '';
-        w.arrow.textContent = QL.ACTIONS[world.policy(i)].arrow;
-      }
-      w.val.textContent = i === world.GOAL_INDEX ? '+10' : vals[i].toFixed(1);
-    }
-  }
-
-  function renderWorldStats() {
-    var res = world.results;
-    var last = res.slice(-20);
-    var rate = last.length ? last.filter(function (r) { return r.success; }).length / last.length : null;
-    var avg = last.length ? last.reduce(function (s, r) { return s + r.reward; }, 0) / last.length : null;
-
-    $('episodes').textContent = world.episodes;
-    $('epsilon').textContent = world.epsilon.toFixed(2);
-    $('successRate').textContent = rate == null ? '—' : Math.round(rate * 100) + '%';
-    $('avgReward').textContent = avg == null ? '—' : avg.toFixed(2);
-
-    var bp = world.bestPath(60);
-    if (world.episodes === 0) {
-      $('policyPath').textContent = '当前策略：还没有训练数据。';
-    } else if (bp.reached) {
-      $('policyPath').textContent = '当前贪心策略：从 S 到 G 需要 ' + (bp.path.length - 1) + ' 步。';
-    } else {
-      $('policyPath').textContent = '当前贪心策略：还没找到终点（继续训练看看）。';
-    }
-  }
-
-  function drawChart() {
-    var cv = $('chart');
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var w = cv.clientWidth || 520, h = cv.clientHeight || 170;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-    }
-    var ctx = cv.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    var pad = { l: 34, r: 10, t: 12, b: 22 };
-    var pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
-    var data = world.results;
-    var n = data.length;
-
-    ctx.font = '9px ui-monospace, Consolas, monospace';
-    ctx.lineWidth = 1;
-
-    [0, 0.25, 0.5, 0.75, 1].forEach(function (p) {
-      var y = pad.t + ph * (1 - p);
-      ctx.strokeStyle = 'rgba(91,216,255,.09)';
-      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
-      ctx.fillStyle = 'rgba(199,195,230,.35)';
-      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText(Math.round(p * 100) + '%', pad.l - 6, y);
+      b.className = 'wb-tab';
+      b.dataset.id = sc.id;
+      b.textContent = sc.label;
+      b.setAttribute('role', 'tab');
+      b.addEventListener('click', function () { selectScenario(sc.id); });
+      wrap.appendChild(b);
     });
-
-    if (!n) {
-      ctx.fillStyle = 'rgba(149,143,184,.55)';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('点击「训练」开始收集数据', pad.l + pw / 2, pad.t + ph / 2);
-      return;
-    }
-
-    function rolling(i) {
-      var from = Math.max(0, i - 19);
-      var cnt = 0, ok = 0;
-      for (var k = from; k <= i; k++) { cnt++; if (data[k].success) ok++; }
-      return ok / cnt;
-    }
-
-    var xs = function (i) { return pad.l + pw * (n === 1 ? 0 : i / (n - 1)); };
-    var ys = function (v) { return pad.t + ph * (1 - v); };
-
-    ctx.strokeStyle = '#b8ff5c';
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'miter';
-    ctx.beginPath();
-    for (var i = 0; i < n; i++) {
-      var x = xs(i), y = ys(rolling(i));
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(199,195,230,.4)';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText('0', pad.l, h - pad.b + 6);
-    ctx.textAlign = 'right';
-    ctx.fillText(String(n), w - pad.r, h - pad.b + 6);
-    ctx.textAlign = 'center';
-    ctx.fillText('训练局数', pad.l + pw / 2, h - pad.b + 6);
   }
 
-  function renderQ() {
-    renderWorld();
-    renderWorldStats();
-    drawChart();
+  function renderWorkbench() {
+    var sc = currentScenario();
+    if (!sc) return;
+    var ctx = $('ctx').value;
+    var gloss = $('gloss').value;
+    var style = $('style').value;
+
+    $('sourceText').textContent = sc.source;
+    $('baseTrans').textContent = sc.baseline;
+    $('enhTrans').textContent = sc.render(ctx, gloss, style);
+
+    var why = typeof sc.why === 'function' ? sc.why(ctx, gloss, style) : (sc.why || []);
+    var ul = $('whyList');
+    ul.innerHTML = '';
+    why.forEach(function (t) {
+      var li = document.createElement('li');
+      li.textContent = t;
+      ul.appendChild(li);
+    });
+    $('activeStyle').textContent = '风格：' + (MT.STYLES[style] || style);
   }
 
-  function trainWorld(n) {
-    if (world.episodes >= 5000) return;
-    world.train(n);
-    renderQ();
-  }
-
-  /* =========================================================
-     事件与启动
-     ========================================================= */
-  $('resetGame').addEventListener('click', resetGame);
-  $('difficulty').addEventListener('change', function () {
-    game.difficulty = $('difficulty').value;
-    if (!game.over && !game.thinking) {
-      setStatus('已切换难度，从下一手生效。');
+  function selectScenario(id, resetFields) {
+    var sc = MT.getScenario(state.dir, id);
+    if (!sc) return;
+    state.id = sc.id;
+    if (resetFields !== false) {
+      $('ctx').value = sc.defaultContext || '';
+      $('gloss').value = sc.defaultGlossary || '';
+      $('style').value = 'general';
     }
+    markTabs();
+    renderWorkbench();
+  }
+
+  function setDirection(dir) {
+    state.dir = dir;
+    updateDirTabs();
+    buildTabs();
+    var list = listFor(dir);
+    selectScenario(list.length ? list[0].id : '', true);
+  }
+
+  function jumpToScenario(dir, id) {
+    if (state.dir !== dir) {
+      state.dir = dir;
+      updateDirTabs();
+      buildTabs();
+    }
+    selectScenario(id, true);
+    var s2 = $('s2');
+    if (s2 && s2.scrollIntoView) s2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  Array.prototype.forEach.call($('dirTabs').children, function (b) {
+    b.addEventListener('click', function () {
+      if (state.dir !== b.dataset.dir) setDirection(b.dataset.dir);
+    });
   });
 
-  $('train50').addEventListener('click', function () { trainWorld(50); });
-  $('train200').addEventListener('click', function () { trainWorld(200); });
-  $('resetQ').addEventListener('click', function () {
-    world = QL.create();
-    renderQ();
+  $('ctx').addEventListener('input', renderWorkbench);
+  $('gloss').addEventListener('input', renderWorkbench);
+  $('style').addEventListener('change', renderWorkbench);
+  $('resetExample').addEventListener('click', function () {
+    selectScenario(state.id, true);
   });
 
-  /* 目录高亮 */
+  Array.prototype.forEach.call(document.querySelectorAll('.plink[data-id]'), function (btn) {
+    btn.addEventListener('click', function () {
+      jumpToScenario(btn.dataset.dir || 'en2zh', btn.dataset.id);
+    });
+  });
+
+  /* ---------- 人工复核清单 ---------- */
+  var checks = Array.prototype.slice.call(document.querySelectorAll('#checkList input[type="checkbox"]'));
+  function updateChecklist() {
+    var done = checks.filter(function (c) { return c.checked; }).length;
+    $('scoreNum').textContent = done;
+    $('scoreBar').style.width = checks.length ? (done / checks.length * 100) + '%' : '0%';
+    var msg;
+    if (done === 0) msg = '先逐项核对，别让“看起来通顺”蒙混过关。';
+    else if (done < checks.length) msg = '还差 ' + (checks.length - done) + ' 项：继续检查。';
+    else msg = '6 项都过了，最后再通读一遍再发布。';
+    $('scoreStatus').textContent = msg;
+  }
+  checks.forEach(function (c) { c.addEventListener('change', updateChecklist); });
+
+  /* ---------- 顶部导航高亮 ---------- */
   (function () {
-    var links = Array.prototype.slice.call(document.querySelectorAll('.rail nav a'));
+    var links = Array.prototype.slice.call(document.querySelectorAll('.topnav a'));
     var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
     if (!('IntersectionObserver' in window)) return;
     var io = new IntersectionObserver(function (entries) {
@@ -1225,20 +1073,15 @@ footer b{color:var(--muted); font-weight:500}
         if (i < 0) return;
         links.forEach(function (a, k) { a.classList.toggle('on', k === i); });
       });
-    }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+    }, { rootMargin: '-10% 0px -75% 0px', threshold: 0 });
     secs.forEach(function (s) { if (s) io.observe(s); });
   })();
 
-  var resizeTimer = null;
-  window.addEventListener('resize', function () {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(drawChart, 120);
-  });
-
-  buildBoard();
-  buildWorld();
-  resetGame();
-  renderQ();
+  /* ---------- 启动 ---------- */
+  buildTabs();
+  updateDirTabs();
+  selectScenario('pronoun', true);
+  updateChecklist();
 })();
 </script>
 </body>
