@@ -143,6 +143,17 @@ h1 .thin{font-weight:400; color:var(--muted)}
 .problem.wide .ex{margin-top:0}
 .problem.wide .plink{grid-column:1 / -1; margin-top:0}
 
+/* ---------- game examples table ---------- */
+.ex-table{width:100%; border-collapse:collapse; min-width:760px; font-size:11px; line-height:1.65}
+.ex-table th, .ex-table td{padding:9px 11px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line2)}
+.ex-table th{font-family:var(--mono); font-size:10px; letter-spacing:.05em; color:var(--muted); background:rgba(237,231,216,.45); font-weight:500}
+.ex-table td:first-child{color:var(--ink); font-weight:600; white-space:nowrap; font-family:var(--serif); font-size:12px}
+.ex-table .en{font-family:var(--mono); font-size:10px; color:var(--ink2)}
+.ex-table .bad{color:var(--red)}
+.ex-table .good{color:var(--teal); font-weight:600}
+.ex-table tr:last-child td{border-bottom:0}
+.ex-table tbody tr:hover td{background:rgba(29,122,114,.03)}
+
 /* ---------- workbench ---------- */
 .workbench{background:var(--white); border:1px solid var(--line); box-shadow:0 14px 34px rgba(65,55,35,.08); overflow:hidden}
 .wb-top{
@@ -316,10 +327,11 @@ footer b{color:var(--muted); font-weight:500}
     </a>
     <nav class="topnav" aria-label="章节导航">
       <a href="#s1">01 问题</a>
-      <a href="#s2">02 诊断台</a>
-      <a href="#s3">03 解决方案</a>
-      <a href="#s4">04 人工复核</a>
-      <a href="#s5">05 结论与参考</a>
+      <a href="#s2">02 更多例子</a>
+      <a href="#s3">03 诊断台</a>
+      <a href="#s4">04 解决方案</a>
+      <a href="#s5">05 人工复核</a>
+      <a href="#s6">06 结论与参考</a>
     </nav>
   </div>
 </header>
@@ -343,7 +355,7 @@ footer b{color:var(--muted); font-weight:500}
       </div>
       <div class="hero-meta">
         <span><b>7</b> 类高频问题</span>
-        <span><b>14</b> 个交互例句</span>
+        <span><b>17</b> 个交互例句</span>
         <span><b>5</b> 层增强流程</span>
         <span><b>离线</b> · 无外部依赖</span>
       </div>
@@ -421,7 +433,7 @@ footer b{color:var(--muted); font-weight:500}
           <p>面对训练数据稀缺的小语种和细分领域，模型可能漏译、误译，甚至编出原文没有的信息。这时问题不是简单换个词，而是要让不确定性可见，并把核对交回给人。</p>
         </div>
         <div class="ex"><b>原文：</b>The meeting was moved to 3 p.m.<br><span class="bad">会议被取消了。</span>（原文没有“取消”）</div>
-        <a class="plink" href="#s3">看修复流程 →</a>
+        <a class="plink" href="#s4">看修复流程 →</a>
       </article>
     </div>
   </section>
@@ -429,7 +441,47 @@ footer b{color:var(--muted); font-weight:500}
   <!-- ============ 02 ============ -->
   <section class="section" id="s2">
     <div class="section-head">
-      <h2><span class="n">[02]</span>诊断台：同一句话，两种译法</h2>
+      <h2><span class="n">[02]</span>更多翻车现场：短句、术语与占位符</h2>
+      <p>游戏翻译是这些问题的高发区；<br>文本越短，越容易翻车。</p>
+    </div>
+
+    <p class="after-note" style="margin:0 0 16px">
+      游戏翻译是这些问题的高发区：一句话可能只是一个按钮、一条技能说明或一句系统提示，缺少上下文，却要求术语准确、占位符原样保留、语气对味。下面直接看例子。
+    </p>
+
+    <ul class="take-list" style="margin:0 0 20px">
+      <li><b>文本越短、上下文越少：</b>多义词和指代就只能猜。</li>
+      <li><b>术语越固定：</b>职业、技能、装备、战斗机制都有惯用译法。</li>
+      <li><b>格式约束越硬：</b>占位符、变量、换行、长度限制不能乱动。</li>
+      <li><b>语气越重要：</b>菜单、系统提示、角色对话不能用同一种腔调。</li>
+    </ul>
+
+    <div class="table-wrap">
+      <table class="ex-table">
+        <thead>
+          <tr><th>场景</th><th>原文</th><th>常见机翻</th><th>推荐译法</th><th>错在哪</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>界面菜单</td><td class="en">Resume Game</td><td class="bad">恢复游戏</td><td class="good">继续游戏</td><td>resume = 继续，不是“恢复数据”</td></tr>
+          <tr><td>队伍 / party</td><td class="en">Your party has been wiped out.</td><td class="bad">你的派对已经被消灭了。</td><td class="good">你的队伍全灭了。</td><td>party = 队伍，不是“派对”</td></tr>
+          <tr><td>战斗数值 HP</td><td class="en">Your HP is low!</td><td class="bad">你的马力很低！</td><td class="good">你的生命值很低！</td><td>HP 是生命值，不是马力</td></tr>
+          <tr><td>技能术语</td><td class="en">Critical hit chance +10%</td><td class="bad">关键命中概率 +10%</td><td class="good">暴击率 +10%</td><td>critical hit = 暴击，固定术语要统一</td></tr>
+          <tr><td>对话框语气</td><td class="en">Halt! Who goes there?</td><td class="bad">停！谁去那里？</td><td class="good">站住！来者何人？</td><td>halt = 站住；Who goes there? 是固定盘问句</td></tr>
+          <tr><td>占位符</td><td class="en">{player} joined the party!</td><td class="bad">{玩家}加入了派对！</td><td class="good">{player} 加入了队伍！</td><td>变量 {player} 不能被翻译；party = 队伍</td></tr>
+          <tr><td>代词 / 分支对话</td><td class="en">Alex handed the potion to Sam because he was poisoned.</td><td class="bad">亚历克斯把药水给了萨姆，因为他中毒了。</td><td class="good">萨姆中毒了，所以亚历克斯把药水给了他。</td><td>补上下文“Sam was poisoned.”后，he 绑定为 Sam</td></tr>
+          <tr><td>战斗机制</td><td class="en">The monster will respawn after 30 seconds.</td><td class="bad">怪物将在 30 秒后被重新生成。</td><td class="good">怪物将在 30 秒后重生。</td><td>respawn 在这里是“重生 / 刷新”</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after-note">
+      以上是按典型场景整理的教学示例，不是某一款游戏的实际截图或引文；表中的“常见机翻”用于模拟常见误译，不代表某个具体模型的准确输出。
+    </p>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section class="section" id="s3">
+    <div class="section-head">
+      <h2><span class="n">[03]</span>诊断台：同一句话，两种译法</h2>
       <p>选择例句，改一改上下文和术语表，<br>看译文如何被“语境”修正。</p>
     </div>
 
@@ -498,14 +550,14 @@ footer b{color:var(--muted); font-weight:500}
     </div>
     <p class="after-note">
       <b>怎么用：</b>点上方例句切换问题类型；例如选“指代”后，把上下文从“获奖者是艾玛”改成“获奖者是萨拉”，
-      再选“术语”例句，把术语表里的“服务器”改成“服务端”。右侧增强译文和修复说明会跟着变化。
+      再选“术语”例句，把术语表里的“服务器”改成“服务端”。也可以试试“占位符”里的 party 术语表，或“剧情指代”里的 Sam / Alex 上下文。右侧增强译文和修复说明会跟着变化。
     </p>
   </section>
 
-  <!-- ============ 03 ============ -->
-  <section class="section" id="s3">
+  <!-- ============ 04 ============ -->
+  <section class="section" id="s4">
     <div class="section-head">
-      <h2><span class="n">[03]</span>解决它：五层语境增强流程</h2>
+      <h2><span class="n">[04]</span>解决它：五层语境增强流程</h2>
       <p>把“翻译一句话”改成“翻译一段有上下文的文本”。</p>
     </div>
 
@@ -548,10 +600,10 @@ footer b{color:var(--muted); font-weight:500}
     </p>
   </section>
 
-  <!-- ============ 04 ============ -->
-  <section class="section" id="s4">
+  <!-- ============ 05 ============ -->
+  <section class="section" id="s5">
     <div class="section-head">
-      <h2><span class="n">[04]</span>最后一道关：人机协作清单</h2>
+      <h2><span class="n">[05]</span>最后一道关：人机协作清单</h2>
       <p>机器能给出初稿，<br>但正式发布需要有人点头。</p>
     </div>
 
@@ -584,10 +636,10 @@ footer b{color:var(--muted); font-weight:500}
     </div>
   </section>
 
-  <!-- ============ 05 ============ -->
-  <section class="section" id="s5">
+  <!-- ============ 06 ============ -->
+  <section class="section" id="s6">
     <div class="section-head">
-      <h2><span class="n">[05]</span>结论：增强不是魔法，但能把问题说清</h2>
+      <h2><span class="n">[06]</span>结论：增强不是魔法，但能把问题说清</h2>
       <p>从“能翻”到“可信”，<br>中间差的是语境、约束和检查。</p>
     </div>
 
@@ -814,6 +866,70 @@ footer b{color:var(--muted); font-weight:500}
           return [
             '“professor” 说明这是学术语境，Dr. 应译成“博士”，不是“医生”。',
             '同一称谓在全篇保持一致。'
+          ];
+        }
+      },
+      {
+        id: 'game_placeholder', label: '占位符', issue: '占位符保护',
+        source: '{player} joined the party!',
+        baseline: '{玩家}加入了派对！',
+        defaultContext: '多人在线游戏；队伍界面',
+        defaultGlossary: 'party = 队伍',
+        render: function (ctx, gloss, style) {
+          var team = '派对';
+          if (hasAny(gloss, ['小队'])) team = '小队';
+          else if (hasAny(gloss, ['队伍'])) team = '队伍';
+          return '{player} 加入了' + team + '！';
+        },
+        why: function (ctx, gloss) {
+          var team = hasAny(gloss, ['小队']) ? '小队' : (hasAny(gloss, ['队伍']) ? '队伍' : '派对');
+          var shown = hasAny(gloss, ['队伍', '小队', '派对']) ? team : '未填写（按“派对”兜底）';
+          return [
+            '{player} 是程序占位符，必须原样保留，不能翻译成“玩家”。',
+            'party 在游戏语境里是“队伍”，术语表当前：' + shown + '。'
+          ];
+        }
+      },
+      {
+        id: 'game_pronoun', label: '剧情指代', issue: '指代不明',
+        source: 'Alex handed the potion to Sam because he was poisoned.',
+        baseline: '亚历克斯把药水给了萨姆，因为他中毒了。',
+        defaultContext: 'Sam was poisoned.',
+        defaultGlossary: '',
+        render: function (ctx) {
+          var alex = hasAny(ctx, ['alex', '亚历克斯']);
+          var sam = hasAny(ctx, ['sam', '萨姆']);
+          if (alex && sam) return '亚历克斯和萨姆到底谁中毒了？这里的 he 仍有歧义。';
+          if (alex) return '亚历克斯中毒了，所以他把药水给了萨姆。';
+          if (sam) return '萨姆中毒了，所以亚历克斯把药水给了他。';
+          return '亚历克斯把药水给了萨姆，因为他中毒了。（指代待确认）';
+        },
+        why: function (ctx) {
+          var alex = hasAny(ctx, ['alex', '亚历克斯']);
+          var sam = hasAny(ctx, ['sam', '萨姆']);
+          if (alex && sam) return ['上下文同时提到 Alex 和 Sam，he 仍然不清楚。', '把歧义标出来，等待补充角色状态。'];
+          if (alex) return ['上下文说明 Alex was poisoned. → he 指 Alex。', '把 he 展开成名字，避免英文读者误解。'];
+          if (sam) return ['上下文说明 Sam was poisoned. → he 指 Sam。', '把 he 展开成名字，消掉中文原句的歧义。'];
+          return ['没有上下文时，he 指 Alex 还是 Sam 不明确。'];
+        }
+      },
+      {
+        id: 'game_term', label: '技能术语', issue: '技能术语',
+        source: 'Critical hit chance +10%',
+        baseline: '关键命中概率 +10%',
+        defaultContext: '技能 / 装备属性界面',
+        defaultGlossary: 'critical hit = 暴击',
+        render: function (ctx, gloss, style) {
+          var m = String(gloss || '').match(/critical\s*hit\s*=\s*([^;；,，\n]+)/i);
+          var term = m ? m[1].trim() : '';
+          return (term || '关键命中') + '率 +10%';
+        },
+        why: function (ctx, gloss) {
+          var m = String(gloss || '').match(/critical\s*hit\s*=\s*([^;；,，\n]+)/i);
+          var term = m ? m[1].trim() : '';
+          return [
+            'critical hit 是固定技能术语“暴击”；术语表可以为它统一译法。',
+            '当前术语表：' + (term ? '“' + term + '”' : '未填写（按“关键命中”兜底）') + '。'
           ];
         }
       }
